@@ -44,3 +44,9 @@
 @keyframes tl-note-echo{0%,100%{text-shadow:none}32%{text-shadow:0 0 9px color-mix(in srgb,var(--note-accent) 46%,transparent)}}
 @keyframes tl-note-warp{0%,100%{transform:skewX(0)}37%{transform:skewX(-4deg)}}
 @keyframes tl-note-tech{0%{text-decoration-color:transparent}100%{text-decoration-color:color-mix(in srgb,var(--note-accent) 49%,transparent)}}
+
+.node .note-read{position:absolute;top:auto;right:auto;left:.85rem;bottom:.48rem;z-index:1;color:var(--mint,#a5e7bd);font-size:.72rem;padding:.14rem .43rem}
+.node[data-note-overflow] p{-webkit-line-clamp:2;margin-bottom:1.45rem}
+#readerDialog{width:min(38rem,calc(100vw - 2rem));max-height:85dvh;overflow:auto}
+#readerBody{white-space:pre-wrap;overflow-wrap:anywhere;font-size:1rem;line-height:1.6;color:#dce8e2;padding-bottom:1.35rem}
+#readerDialog h2{overflow-wrap:anywhere}

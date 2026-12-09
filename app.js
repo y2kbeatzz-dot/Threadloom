@@ -40,11 +40,36 @@ let displayedTheme=null;
 function cardDecoration(n,style){n.dataset.cardStyle=style;window.ThreadloomChrome?.card(n,style);}
 function fxHeading(tag,title,type,part='title'){const n=el(tag,title);if(title&&type&&type!=='none'){n.dataset.textFx=type;n.dataset.fxTitle=title;n.dataset.fxPart=part;n.classList.add('fx-text-target');n.tabIndex=0;}return n;}
 function activeFX(){const now=window.ThreadloomNav?.current?.();if(now==='editor'||!now&&!$('editor').hidden)window.ThreadloomFX?.surface(view,board.theme);else if(now==='detail'||!now&&!$('detail').hidden)window.ThreadloomFX?.surface($('detailPreview'),displayedTheme);else window.ThreadloomFX?.surface(null);}
+let noteMeasure=0;
+function refreshNoteButtons(){
+ cancelAnimationFrame(noteMeasure);noteMeasure=requestAnimationFrame(()=>{
+  if($('editor').hidden)return;
+  for(const n of $('nodes').children){
+   const note=n.querySelector('p'),read=n.querySelector('.note-read');
+   if(!note||!read)continue;
+   n.removeAttribute('data-note-overflow');
+   const over=note.scrollHeight>note.clientHeight+1||note.offsetTop+note.offsetHeight>n.clientHeight-6;
+   read.hidden=!over;
+   if(over)n.dataset.noteOverflow='';
+  }
+ });
+}
+function readNote(card,trigger){
+ $('readerTitle').textContent=card.title;
+ $('readerLabel').textContent=card.date||'Note';
+ $('readerBody').textContent=card.body;
+ window.ThreadloomFX?.clearTitle();
+ const dialog=$('readerDialog');
+ dialog.showModal();
+ dialog.addEventListener('close',()=>trigger?.isConnected&&trigger.focus({preventScroll:true}),{once:true});
+}
+$('closeReader').onclick=()=>$('readerDialog').close();
+if(typeof ResizeObserver==='function')new ResizeObserver(refreshNoteButtons).observe(view);
 function draw(){window.ThreadloomFX?.clearTitle();
  const t=board.theme;$('quickTheme').value=activePalette(t);view.dataset.effect=t.effect;document.documentElement.dataset.palette=activePalette(t);document.documentElement.style.setProperty('--active-accent',t.accent);view.style.setProperty('--canvas',t.canvas);view.style.setProperty('--card',t.card);view.style.setProperty('--mint',t.accent);$('arrow').firstElementChild.setAttribute('fill',t.accent);
  $('boardTitle').value=board.title;$('nodes').replaceChildren();
- for(const c of board.cards){const n=el('article');n.className='node'+(c.id===from?' selected':'');n.dataset.id=c.id;n.style.left=c.x+'px';n.style.top=c.y+'px';n.tabIndex=0;const date=fxHeading('div',c.date||'Note',c.labelFx,'label');date.classList.add('kicker');const b=el('button','Edit');b.onclick=()=>showCard(c);n.append(date,fxHeading('b',c.title,c.textFx),fxHeading('p',c.body,c.noteFx,'notes'),b);n.onclick=e=>{if(link&&e.target!==b)connect(c.id);};n.onkeydown=e=>{if(e.key==='Enter'&&e.target===n)link?connect(c.id):showCard(c);};$('nodes').append(n);cardDecoration(n,t.cardStyle);}
- wires();transform();if(!$('editor').hidden)activeFX();
+ for(const c of board.cards){const n=el('article');n.className='node'+(c.id===from?' selected':'');n.dataset.id=c.id;n.style.left=c.x+'px';n.style.top=c.y+'px';n.tabIndex=0;const date=fxHeading('div',c.date||'Note',c.labelFx,'label');date.classList.add('kicker');const b=el('button','Edit');b.type='button';b.onclick=()=>showCard(c);const read=el('button','Read full note');read.type='button';read.className='note-read';read.hidden=true;read.setAttribute('aria-label','Read full note: '+c.title);read.onclick=()=>readNote(c,read);n.append(date,fxHeading('b',c.title,c.textFx),fxHeading('p',c.body,c.noteFx,'notes'),b,read);n.onclick=e=>{if(link&&!e.target.closest('button'))connect(c.id);};n.onkeydown=e=>{if(e.key==='Enter'&&e.target===n){if(link)connect(c.id);else if(!read.hidden)readNote(c,n);else showCard(c);}};$('nodes').append(n);cardDecoration(n,t.cardStyle);}
+ wires();transform();if(!$('editor').hidden){activeFX();refreshNoteButtons();}
 }
 function fit(){if(!board.cards.length){x=25;y=25;z=1;transform();return;}
  const minX=Math.min(...board.cards.map(c=>c.x)),minY=Math.min(...board.cards.map(c=>c.y));const w=Math.max(...board.cards.map(c=>c.x))+245-minX,h=Math.max(...board.cards.map(c=>c.y))+155-minY;
@@ -236,7 +261,7 @@ if(!API)$('pubNote').textContent='Gallery examples are available. Use Share boar
 else{$('post').textContent='Publish board';$('postHeading').textContent='Publish to the gallery';$('postDescription').textContent='Anyone can open this board after its warning. Your display name is public and not verified. Do not share private material.';$('postSubmit').textContent='Publish to gallery';}
 
 window.addEventListener('threadloom-effects-ready',()=>{activeFX();for(const n of $('nodes').children)cardDecoration(n,board.theme.cardStyle);});
-draw();window.ThreadloomNav.onChange(id=>{activeFX();if(id==='editor')fit();else if(id==='collection')listLocal();else if(id==='public')repostMode?reposts():gallery();});
+draw();window.ThreadloomNav.onChange(id=>{activeFX();if(id==='editor'){fit();refreshNoteButtons();}else if(id==='collection')listLocal();else if(id==='public')repostMode?reposts():gallery();});
 
 openSharedLink();
 
