@@ -1,5 +1,5 @@
 # Threadloom
-A lightweight, zoomable board editor with dated cards, curved arrows, local autosave, and JSON import/export. The included example is fictional. No individual case files, evidence, private links, or credentials are bundled.
+A lightweight, zoomable board editor with dated cards, curved arrows, local autosave, and JSON import/export, per-board palettes, and import of Obsidian Canvas text cards and arrows. The included example is fictional. No individual case files, evidence, private links, or credentials are bundled.
 
 ## Gallery
 Anonymous visitors can work on drafts and submit a **copy** with explicit consent. Submissions are text-only and go into a private queue. The server filters common personal identifiers and links but rules cannot catch every case. Keep the human review queue enabled; never auto-publish. Moderators can approve, reject, and remove entries. Public browsing only returns approved boards. The gallery includes category filtering.

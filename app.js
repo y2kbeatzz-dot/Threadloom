@@ -1,14 +1,25 @@
 'use strict';
 const $=id=>document.getElementById(id), el=(tag,value)=>{const n=document.createElement(tag);if(value)n.textContent=value;return n;}, view=$('canvas');
 const starter={title:'Studio plan',cards:[{id:'a',x:45,y:70,title:'Collect ideas',date:'STEP 01',body:'Add notes, then connect related ideas.'},{id:'b',x:360,y:70,title:'Plan the work',date:'STEP 02',body:'Move cards to change the layout.'},{id:'c',x:675,y:70,title:'Share a clean copy',date:'STEP 03',body:'Send a text-only copy to the review queue from the toolbar.'}],edges:[['a','b'],['b','c']]};
-const blank=()=>({title:'',cards:[],edges:[]});
+const PALETTES={forest:{canvas:'#0d1711',card:'#17251d',accent:'#a5e7bd'},ocean:{canvas:'#101a29',card:'#1c2d43',accent:'#9bc7fb'},violet:{canvas:'#1b1424',card:'#2c213c',accent:'#dab5fa'},ember:{canvas:'#241713',card:'#38261f',accent:'#ffc69c'}};
+const color=(value,fallback)=>typeof value==='string'&&/^#[0-9a-f]{6}$/i.test(value)?value:fallback;
+const palette=t=>({canvas:color(t?.canvas,PALETTES.forest.canvas),card:color(t?.card,PALETTES.forest.card),accent:color(t?.accent,PALETTES.forest.accent)});
+const blank=()=>({title:'',cards:[],edges:[],theme:palette()});
+function importCanvas(raw,name){
+ if(!Array.isArray(raw?.nodes)||!Array.isArray(raw?.edges))return valid(raw);
+ const nodes=raw.nodes.filter(n=>n?.type==='text'&&typeof n.text==='string').slice(0,80), keys=new Map();
+ const cards=nodes.map((n,i)=>{const id='import-'+i;keys.set(n.id,id);const [head,...copy]=n.text.trim().split(/\r?\n/);return {id,x:n.x,y:n.y,title:(head||'Untitled card').slice(0,80),body:copy.join('\n').slice(0,800),date:''};});
+ const edges=raw.edges.filter(e=>keys.has(e?.fromNode)&&keys.has(e?.toNode)&&e.fromNode!==e.toNode).slice(0,240).map(e=>[keys.get(e.fromNode),keys.get(e.toNode)]);
+ return valid({title:name.replace(/\.canvas$/i,'').slice(0,80),cards,edges});
+}
 function valid(b){
  if(!b||typeof b.title!=='string'||b.title.length>80||!Array.isArray(b.cards)||!Array.isArray(b.edges)||b.cards.length>80||b.edges.length>240)throw Error('That file is not a Threadloom board.');
  const ids=new Set();const cards=b.cards.map(c=>{if(!c||typeof c.id!=='string'||!/^[-\w]{1,60}$/.test(c.id)||ids.has(c.id)||!['x','y'].every(k=>Number.isFinite(c[k])&&Math.abs(c[k])<60000)||!['title','date','body'].every(k=>typeof c[k]==='string'))throw Error('Invalid card in this board.');ids.add(c.id);return {id:c.id,x:c.x,y:c.y,title:c.title.slice(0,80),date:c.date.slice(0,40),body:c.body.slice(0,800)};});
  if(!b.edges.every(e=>Array.isArray(e)&&e.length===2&&e[0]!==e[1]&&e.every(id=>ids.has(id))))throw Error('Invalid arrow in this board.');
- return {title:b.title,cards,edges:b.edges};
+ return {title:b.title,cards,edges:b.edges,theme:palette(b.theme)};
 }
 let board;try{board=valid(JSON.parse(localStorage.getItem('loom-draft-v1'))||starter);}catch{board=structuredClone(starter);}
+board.theme=palette(board.theme);
 let x=0,y=0,z=1,link=false,from='',edit='',drag=null;
 function tell(s){$('notice').textContent=s;}
 function save(){try{localStorage.setItem('loom-draft-v1',JSON.stringify(board));}catch{tell('Browser storage is off. Export a copy to keep your work.');}}
@@ -19,9 +30,10 @@ function wires(){
  for(const [a,b] of board.edges){const s=by.get(a),t=by.get(b);if(!s||!t)continue;const p=document.createElementNS('http://www.w3.org/2000/svg','path');let d;
  if(Math.abs(t.x-s.x)>=Math.abs(t.y-s.y)){const right=t.x>s.x,ax=s.x+(right?245:0),bx=t.x+(right?0:245),ay=s.y+78,by=t.y+78,m=(ax+bx)/2;d='M'+ax+' '+ay+' C'+m+' '+ay+' '+m+' '+by+' '+bx+' '+by;}
  else{const down=t.y>s.y,ay=s.y+(down?155:0),by=t.y+(down?0:155),ax=s.x+122,bx=t.x+122,m=(ay+by)/2;d='M'+ax+' '+ay+' C'+ax+' '+m+' '+bx+' '+m+' '+bx+' '+by;}
- for(const [k,v] of Object.entries({d,stroke:'#a5e7bd','stroke-width':2,fill:'none','marker-end':'url(#arrow)'}))p.setAttribute(k,v);$('paths').append(p);}
+ for(const [k,v] of Object.entries({d,stroke:board.theme.accent,'stroke-width':2,fill:'none','marker-end':'url(#arrow)'}))p.setAttribute(k,v);$('paths').append(p);}
 }
 function draw(){
+ const t=board.theme;view.style.setProperty('--canvas',t.canvas);view.style.setProperty('--card',t.card);view.style.setProperty('--mint',t.accent);$('arrow').firstElementChild.setAttribute('fill',t.accent);
  $('boardTitle').value=board.title;$('nodes').replaceChildren();
  for(const c of board.cards){const n=el('article');n.className='node'+(c.id===from?' selected':'');n.dataset.id=c.id;n.style.left=c.x+'px';n.style.top=c.y+'px';n.tabIndex=0;const date=el('div',c.date||'Note');date.className='kicker';const b=el('button','Edit');b.onclick=()=>showCard(c);n.append(date,el('b',c.title),el('p',c.body),b);n.onclick=e=>{if(link&&e.target!==b)connect(c.id);};n.onkeydown=e=>{if(e.key==='Enter'&&e.target===n)link?connect(c.id):showCard(c);};$('nodes').append(n);}
  wires();transform();
@@ -41,7 +53,13 @@ view.onpointerdown=e=>{const n=e.target.closest('.node');if(e.button!==0||e.targ
 view.onpointermove=e=>{if(e.pointerId!==drag?.id)return;const dx=e.clientX-drag.sx,dy=e.clientY-drag.sy;if(drag.c){drag.c.x=drag.ax+dx/z;drag.c.y=drag.ay+dy/z;drag.n.style.left=drag.c.x+'px';drag.n.style.top=drag.c.y+'px';wires();}else{x=drag.ax+dx;y=drag.ay+dy;transform();}};
 function end(e){if(e.pointerId===drag?.id){if(drag.c)save();drag=null;}}view.onpointerup=end;view.onpointercancel=end;
 $('out').onclick=()=>{const a=el('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(board,null,2)],{type:'application/json'}));a.download='Threadloom-board.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);};
-$('in').onclick=()=>$('file').click();$('file').onchange=async e=>{try{const f=e.target.files[0];if(!f)return;if(f.size>110000)throw Error('Board file is too large.');const b=valid(JSON.parse(await f.text()));if(confirm('Replace the current draft?')){board=b;save();draw();fit();}}catch(err){tell(err.message);}finally{e.target.value='';}};
+$('in').onclick=()=>$('file').click();$('file').onchange=async e=>{try{const f=e.target.files[0];if(!f)return;if(f.size>110000)throw Error('Board file is too large.');const b=importCanvas(JSON.parse(await f.text()),f.name);if(confirm('Replace the current draft?')){board=b;save();draw();fit();if(f.name.endsWith('.canvas'))tell('Imported text cards and their arrows. Images and embeds were not imported.');}}catch(err){tell(err.message);}finally{e.target.value='';}};
+const setPickers=p=>{$('canvasColor').value=p.canvas;$('cardColor').value=p.card;$('accentColor').value=p.accent;};
+$('theme').onclick=()=>{setPickers(board.theme);$('palette').value=Object.keys(PALETTES).find(k=>JSON.stringify(PALETTES[k])===JSON.stringify(board.theme))||'custom';$('themeDialog').showModal();};
+$('palette').onchange=e=>{if(PALETTES[e.target.value])setPickers(PALETTES[e.target.value]);};
+for(const id of ['canvasColor','cardColor','accentColor'])$(id).oninput=()=>$('palette').value='custom';
+$('themeForm').onsubmit=e=>{e.preventDefault();board.theme=palette({canvas:$('canvasColor').value,card:$('cardColor').value,accent:$('accentColor').value});$('themeDialog').close();save();draw();};
+$('cancelTheme').onclick=()=>$('themeDialog').close();
 async function api(path,body){const r=await fetch('/api/'+path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{});const a=await r.json();if(!r.ok)throw Error(a.error||'Try again later.');return a;}
 function section(id){for(const n of ['editor','public','review'])$(n).hidden=n!==id;if(id==='editor')fit();}
 $('editTab').onclick=()=>section('editor');$('galleryTab').onclick=()=>{section('public');gallery();};$('category').onchange=gallery;
