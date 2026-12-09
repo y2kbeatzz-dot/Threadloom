@@ -1,7 +1,7 @@
 name: Publish Threadloom to GitHub Pages
 on:
   push:
-    branches: [main]
+    branches: [main, effects-community-preview]
   workflow_dispatch:
 permissions:
   contents: read
@@ -23,16 +23,22 @@ jobs:
         with:
           enablement: true
       - name: Verify moderation and reporting
-        run: node --experimental-sqlite moderation-regression.mjs
+        run: |
+          node --experimental-sqlite moderation-regression.mjs
+          node threadloom-ui-regression.mjs
       - name: Build public site only
         run: |
           mkdir -p _site
           npm install --no-audit --no-fund
           npm run build:heading
+          npm run build:effects
           cp app.html _site/index.html
           cp maintenance.html _site/404.html
-          cp app.js config.js navigation.js consent.js polish.css threadloom.svg _site/
+          cp app.js config.js navigation.js consent.js polish.css threadloom.svg board-effects.css _site/
+          cp vendor/react-bits/effects/LICENSE.md _site/react-bits-license.md
           test -f _site/heading.css
+          test -f _site/effects.css
+          test -f _site/effects.js
           test ! -e _site/moderation.js
           test ! -e _site/worker.mjs
       - uses: actions/upload-pages-artifact@v3
@@ -40,6 +46,7 @@ jobs:
           path: _site
           name: pages-${{ github.run_id }}-${{ github.run_attempt }}
   publish:
+    if: github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
     environment:
@@ -67,3 +74,5 @@ jobs:
         run: |
           curl -fsS --max-time 15 "https://y2kbeatzz-dot.github.io/Threadloom/?build=$GITHUB_SHA" | grep -q 'id="galleryTab"'
           curl -fsS --max-time 15 'https://threadloom-gallery.crystal999bots.workers.dev/health' | jq -e '.ok == true and .publishing == true'
+          curl -fsS --max-time 15 'https://threadloom-gallery.crystal999bots.workers.dev/api/reposts' | jq -e '.reposts | type == "array"'
+

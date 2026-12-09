@@ -10,13 +10,19 @@ const displayName=s=>typeof s==='string'&&/^[A-Za-z0-9_-]{3,24}$/.test(s)&&!/^(?
 const UUID=/^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i;
 const text=(x,max)=>typeof x==='string'&&x.trim().length<=max?x.trim():null;
 const badText=(x)=>/https?:|www\.|(?:^|\W)\w+\.(?:com|net|org|gg|io|dev|ru|co|me|ly|app)\b|@|\b\d{1,5}\s+[a-z\d ]{2,35}\s+(?:street|st|road|rd|avenue|ave|drive|dr|lane|ln|court|ct|way|blvd)\b|\b(?:doxx?(?:ing|ed)?|doxbin|home address|phone number|swatt?ing|kill yourself|social security)\b/i.test(x.normalize('NFKC').replace(/[\u200B-\u200F\u202A-\u202E\u2060\uFEFF]/g,'')) || /(?:\+?\d[ .()\-]*){7,}/.test(x.replace(/\b\d{4}-\d{2}-\d{2}\b/g, " "));
+const BOARD_BACKGROUND=new Set(['classic','micro-slats','galaxy','dither','dot-field','dot-grid','waves','shape-grid','heatwave']);
+const BOARD_CURSOR=new Set(['none','ribbons','splash','crosshair','ghost','target']);
+const BOARD_CARD_STYLE=new Set(['plain','glass','shine','glass-shine']);
+const BOARD_TEXT_EFFECT=new Set(['none','ascii','type','echo','warp','tech']);
 export function sanitizedBoard(b){
  if(!b||!text(b.title,80)||!Array.isArray(b.cards)||!Array.isArray(b.edges)||b.cards.length===0||b.cards.length>50||b.edges.length>140)throw Error('Give the board a title and use 1–50 text cards.');
- const ids=new Set(),cards=b.cards.map(c=>{if(!c||typeof c.id!=='string'||!/^[-\w]{1,60}$/.test(c.id)||ids.has(c.id)||!text(c.title,80)||text(c.date,40)===null||text(c.body,800)===null||!['x','y'].every(k=>Number.isFinite(c[k])&&Math.abs(c[k])<60000))throw Error('A card has an invalid field.');ids.add(c.id);return {id:c.id,title:text(c.title,80),date:text(c.date,40),body:text(c.body,800),x:Math.round(c.x),y:Math.round(c.y)};});
+ const ids=new Set(),cards=b.cards.map(c=>{if(!c||typeof c.id!=='string'||!/^[-\w]{1,60}$/.test(c.id)||ids.has(c.id)||!text(c.title,80)||text(c.date,40)===null||text(c.body,800)===null||!['x','y'].every(k=>Number.isFinite(c[k])&&Math.abs(c[k])<60000))throw Error('A card has an invalid field.');ids.add(c.id);return {id:c.id,title:text(c.title,80),date:text(c.date,40),body:text(c.body,800),x:Math.round(c.x),y:Math.round(c.y),...(BOARD_TEXT_EFFECT.has(c.textFx)&&c.textFx!=='none'?{textFx:c.textFx}:{})};});
  if(!b.edges.every(e=>Array.isArray(e)&&e.length===2&&e[0]!==e[1]&&e.every(id=>ids.has(id))))throw Error('The board contains an invalid connection.');
  if([b.title,...cards.flatMap(c=>[c.title,c.date,c.body])].some(badText))throw Error('Public boards cannot include links, contact details, or identifying claims about private people. Remove those details and try again.');
- const theme={};for(const k of ['canvas','card','accent'])if(typeof b.theme?.[k]==='string'&&/^#[0-9a-f]{6}$/i.test(b.theme[k]))theme[k]=b.theme[k];
+ const theme={};for(const k of ['canvas','card','accent','fxA','fxB'])if(typeof b.theme?.[k]==='string'&&/^#[0-9a-f]{6}$/i.test(b.theme[k]))theme[k]=b.theme[k];
  if(['grid','glow','drift','plain'].includes(b.theme?.effect))theme.effect=b.theme.effect;
+ for(const [k,choices] of [['background',BOARD_BACKGROUND],['cursor',BOARD_CURSOR],['cardStyle',BOARD_CARD_STYLE],['titleFx',BOARD_TEXT_EFFECT]])if(choices.has(b.theme?.[k]))theme[k]=b.theme[k];
+ if(Number.isFinite(b.theme?.saturation))theme.saturation=Math.max(0,Math.min(200,Math.round(b.theme.saturation)));
  return {title:text(b.title,80),cards,edges:b.edges,...(Object.keys(theme).length?{theme}:{})};
 }
 const FRONTEND='https://y2kbeatzz-dot.github.io';
@@ -172,3 +178,4 @@ export function createHandler(){return {async fetch(req,env,ctx){
  return deny();
  }catch{return json({error:'Storage is unavailable right now. Your local draft is unchanged.'},503);}
 }};}
+

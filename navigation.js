@@ -19,6 +19,7 @@
   for(const cb of listeners)cb(id);
  };
  window.ThreadloomNav={
+  current(){return selected;},
   go(id){if(id==='detail')canShowDetail=true;if(routes[id]&&location.hash!=='#'+routes[id])history.pushState(null,'','#'+routes[id]);show(id);},
   onChange(cb){listeners.add(cb);cb(selected||'editor');return()=>listeners.delete(cb);}
  };
@@ -31,3 +32,4 @@
  addEventListener('hashchange',()=>show(route()));addEventListener('popstate',()=>show(route()));
  show(route());
 })();
+

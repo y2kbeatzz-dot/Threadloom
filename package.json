@@ -6,11 +6,15 @@
     "build": "node build.mjs",
     "test": "node --test test.mjs",
     "build:heading": "esbuild heading.jsx --bundle --minify --define:process.env.NODE_ENV=\\\"production\\\" --outfile=_site/heading.js",
-    "deploy": "wrangler deploy --config wrangler.jsonc && wrangler d1 execute threadloom-gallery --remote --file=schema.sql --config wrangler.jsonc"
+    "deploy": "wrangler deploy --config wrangler.jsonc && wrangler d1 execute threadloom-gallery --remote --file=schema.sql --config wrangler.jsonc",
+    "build:effects": "node fetch-react-bits.mjs && esbuild board-effects.jsx --bundle --minify --define:process.env.NODE_ENV=\\\"production\\\" --outfile=_site/effects.js"
   },
   "dependencies": {
     "react": "19.2.3",
-    "react-dom": "19.2.3"
+    "react-dom": "19.2.3",
+    "ogl": "1.0.11",
+    "gsap": "3.13.0",
+    "motion": "12.23.12"
   },
   "devDependencies": {
     "esbuild": "0.25.12",

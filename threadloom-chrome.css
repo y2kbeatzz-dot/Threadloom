@@ -1,0 +1,18 @@
+header nav .tl-nav-enhanced{display:none}
+#fxNav:empty,#fxDock:empty{display:none}
+#fxNav{display:flex;min-width:0}
+#fxNav .gooey-nav__link{background:none;border:0;color:inherit;white-space:normal;text-align:center}
+#fxNav .gooey-nav__item[data-active] .gooey-nav__link{font-weight:750}
+#fxNav .gooey-nav__link:focus-visible{outline:2px solid var(--active-accent);outline-offset:-2px}
+#fxDock{height:74px;position:relative;margin:.3rem auto .65rem;max-width:34rem;isolation:isolate}
+#fxDock .dock{bottom:.3rem}
+.tl-spark-overlay{position:fixed;inset:0;z-index:2147483000;pointer-events:none;overflow:hidden}
+[data-fx-card]{isolation:isolate}
+[data-fx-card]:not(.node){position:relative}
+[data-fx-card="glass"],[data-fx-card="glass-shine"]{background:color-mix(in srgb,var(--card,#17251d) 78%,transparent)}
+.tl-cardfx-layer{position:absolute;display:block;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;overflow:hidden}
+.tl-cardfx-layer .glass-surface{position:absolute;inset:0;pointer-events:none}
+.tl-cardfx-layer .tl-shine{position:absolute;inset:0;width:100%;height:100%;padding:0;min-height:0;background:transparent;border:0;box-shadow:none;pointer-events:none}
+[data-fx-card*="shine"]:hover{border-color:color-mix(in srgb,var(--active-accent,#a5e7bd) 60%,#fff)}
+@media(max-width:450px){#fxNav .gooey-nav{--gn-x:8px;--gn-font:12px}}
+@media(prefers-reduced-motion:reduce){.tl-spark-overlay{display:none}}

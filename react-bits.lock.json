@@ -1,0 +1,185 @@
+{
+  "revision": "c58b18c20c0ef0e22a22b01fec3ae2ff59f5d5e3",
+  "files": {
+    "MicroSlats.jsx": {
+      "source": "src/content/Backgrounds/MicroSlats/MicroSlats.jsx",
+      "sha256": "00530db478062ce9e1821c61ff27b01f3c594f9160abbbe9bed1df67102f5c70"
+    },
+    "MicroSlats.css": {
+      "source": "src/content/Backgrounds/MicroSlats/MicroSlats.css",
+      "sha256": "1d6bf5a4c189408dfc1b9245ad444d0b30d8627ad818c12f7e828bc4db536887"
+    },
+    "Galaxy.jsx": {
+      "source": "src/content/Backgrounds/Galaxy/Galaxy.jsx",
+      "sha256": "eeb11468ec095336ab700dfe356b418300392427a0cabfabf7e03ebc4114c6c8"
+    },
+    "Galaxy.css": {
+      "source": "src/content/Backgrounds/Galaxy/Galaxy.css",
+      "sha256": "cf044acbe4e8ab9a315b972ef4d52dc4b7f2817970d2d90aef709267e3176d69"
+    },
+    "Dither.jsx": {
+      "source": "src/content/Backgrounds/Dither/Dither.jsx",
+      "sha256": "2d9bd26ddb6d0fd0def3e4c991efd49cea4c9fc816bdf4e7a8d1fddf0ef346c8"
+    },
+    "Dither.css": {
+      "source": "src/content/Backgrounds/Dither/Dither.css",
+      "sha256": "e78be0f2c3edd67e5d479d4b6f233bc04a6526275aea1cb455dcfb8aeee963d8"
+    },
+    "DotField.jsx": {
+      "source": "src/content/Backgrounds/DotField/DotField.jsx",
+      "sha256": "8c13e215ce440504d04f458401a0a583212f961e9c80cd3c8af38f13f6b511cc"
+    },
+    "DotField.css": {
+      "source": "src/content/Backgrounds/DotField/DotField.css",
+      "sha256": "d6826863ea633bd8f1e591bfab0f95e941a142a82fe29b748a8e39df6b03c532"
+    },
+    "DotGrid.jsx": {
+      "source": "src/content/Backgrounds/DotGrid/DotGrid.jsx",
+      "sha256": "66f50ebc070bb3d02eb46b8b1b58334c3ce513da160d97e6a8a96fbf9ad3909f"
+    },
+    "DotGrid.css": {
+      "source": "src/content/Backgrounds/DotGrid/DotGrid.css",
+      "sha256": "41da475e62d101909c5f958569214c38cf20441223059d07a3e56b4e9a176a51"
+    },
+    "Waves.jsx": {
+      "source": "src/content/Backgrounds/Waves/Waves.jsx",
+      "sha256": "ff6a442727441f14b27824e3456e4d70c75ce2d33dffee37ef57b90f296d027e"
+    },
+    "Waves.css": {
+      "source": "src/content/Backgrounds/Waves/Waves.css",
+      "sha256": "7341b669eb2fe3c80595255c5aab772da6033a816914975f997a8aa1f7506266"
+    },
+    "ShapeGrid.jsx": {
+      "source": "src/content/Backgrounds/ShapeGrid/ShapeGrid.jsx",
+      "sha256": "e947c2bd0a1b7e631079019e8b5305d449e7746d3dfa58a4e7a21285ae37a00f"
+    },
+    "ShapeGrid.css": {
+      "source": "src/content/Backgrounds/ShapeGrid/ShapeGrid.css",
+      "sha256": "3f527451dd507a20f6afb6d7662f7edbdeff882a1a82027aa4dfe2f3cfe73a88"
+    },
+    "Heatwave.jsx": {
+      "source": "src/content/Backgrounds/Heatwave/Heatwave.jsx",
+      "sha256": "0e528c9ed66ee537176db57712a7c365b1d81a60a0d44ab124bde5f1168a15d6"
+    },
+    "Heatwave.css": {
+      "source": "src/content/Backgrounds/Heatwave/Heatwave.css",
+      "sha256": "ff6b7b5e779bc594e7f3c326c48bae532f1ab80209195e0c582e0e19ed14798c"
+    },
+    "Ribbons.jsx": {
+      "source": "src/content/Animations/Ribbons/Ribbons.jsx",
+      "sha256": "86ed5edbd1ef88599a5af52524b76bd508efa504a293b5bc41e5b77a150a9603"
+    },
+    "Ribbons.css": {
+      "source": "src/content/Animations/Ribbons/Ribbons.css",
+      "sha256": "f0a33029d23a95bb5d1f8269d4fd69f1fc931577ef281715f3bb7b3f682ec55d"
+    },
+    "SplashCursor.jsx": {
+      "source": "src/content/Animations/SplashCursor/SplashCursor.jsx",
+      "sha256": "5e00a046893ee80e50fcfbf4aba182b6d215576c8420cfbc051e6b4952371fef"
+    },
+    "SplashCursor.css": {
+      "source": "src/content/Animations/SplashCursor/SplashCursor.css",
+      "sha256": "e57bcaa45168069fc2e0ba2e639890275d3cfadb6aee1aa4c1523152cda8dba9"
+    },
+    "Crosshair.jsx": {
+      "source": "src/content/Animations/Crosshair/Crosshair.jsx",
+      "sha256": "140020a8693622e1fdedb1b52fbebbc3d50e448827da2fdfab4372b2bbb34130"
+    },
+    "ClickSpark.jsx": {
+      "source": "src/content/Animations/ClickSpark/ClickSpark.jsx",
+      "sha256": "d826b10004a9ba67ee88c3692230055513491495fbdc149598310e77edef170f"
+    },
+    "GhostCursor.jsx": {
+      "source": "src/content/Animations/GhostCursor/GhostCursor.jsx",
+      "sha256": "a95f654c55c7417a91d042e8df9aa5a0c0aa4c8a15fc399049d3ed190f47f73c"
+    },
+    "GhostCursor.css": {
+      "source": "src/content/Animations/GhostCursor/GhostCursor.css",
+      "sha256": "af29ac533c1eaa005ac318759983ef24038aa41b4a110c457f2611ed622e48fd"
+    },
+    "TargetCursor.jsx": {
+      "source": "src/content/Animations/TargetCursor/TargetCursor.jsx",
+      "sha256": "3cba5638bc02a7357393e01b5531823278d21d101c2998ce806795cf1dc626a9"
+    },
+    "TargetCursor.css": {
+      "source": "src/content/Animations/TargetCursor/TargetCursor.css",
+      "sha256": "bdc97cc4fd93867e8c58506e2ca34a2434db2fa54283b60f28d745cdf908ee0c"
+    },
+    "GooeyNav.jsx": {
+      "source": "src/content/Components/GooeyNav/GooeyNav.jsx",
+      "sha256": "54fb7456882be8d2f39ae5089db26d6bf90a205af02e4e0393c904e95977aee8"
+    },
+    "GooeyNav.css": {
+      "source": "src/content/Components/GooeyNav/GooeyNav.css",
+      "sha256": "3aa16f51e5131789c283b5795d35284bcabdd88c9e0fdc60be61e725520ba2de"
+    },
+    "Dock.jsx": {
+      "source": "src/content/Components/Dock/Dock.jsx",
+      "sha256": "f1eba9b158a023e78ff76242a0b17468ed733475918b1cb473158af19f59ebf9"
+    },
+    "Dock.css": {
+      "source": "src/content/Components/Dock/Dock.css",
+      "sha256": "68914a58df742acacbe82341d930f6ae6d2e0720176e9428f5edcad4353f53e6"
+    },
+    "GlassSurface.jsx": {
+      "source": "src/content/Components/GlassSurface/GlassSurface.jsx",
+      "sha256": "c51ea58cb105e26f8b163dd1ab2566a95862e583aa52e64b481a0a90ab7dc8db"
+    },
+    "GlassSurface.css": {
+      "source": "src/content/Components/GlassSurface/GlassSurface.css",
+      "sha256": "9df1c000a0549922af25b297593c3de9ef3aebe37b7944965957497825f223db"
+    },
+    "SpecularButton.jsx": {
+      "source": "src/content/Components/SpecularButton/SpecularButton.jsx",
+      "sha256": "22ee7d6decc2abd1b54343f8132cc63bcb1d1e6cf8fe092bd4d33ee6176e1564"
+    },
+    "SpecularButton.css": {
+      "source": "src/content/Components/SpecularButton/SpecularButton.css",
+      "sha256": "af7cad9998bd6102a21fd05da11890ca05c061f9d5e6c96f540fb744684442a9"
+    },
+    "CountUp.jsx": {
+      "source": "src/content/TextAnimations/CountUp/CountUp.jsx",
+      "sha256": "7c3d3b6cdbd6957484fd7f3a2149d9cd56ad3e4df11437e09dcfa84225b648e3"
+    },
+    "ASCIIText.jsx": {
+      "source": "src/content/TextAnimations/ASCIIText/ASCIIText.jsx",
+      "sha256": "984e3b871492629cb1fc582da01ae2a7e01be022f18b8690ceb7d929507f602f"
+    },
+    "TextType.jsx": {
+      "source": "src/content/TextAnimations/TextType/TextType.jsx",
+      "sha256": "85d94e0ee2595796b9e8c582daa007d9925346f3bbb42499e2fa537c4793e671"
+    },
+    "TextType.css": {
+      "source": "src/content/TextAnimations/TextType/TextType.css",
+      "sha256": "59d7fb616b7a574ee388eaeea7de27e47d0fafb55c1a190f3f8bbcec6258fd96"
+    },
+    "EchoText.jsx": {
+      "source": "src/content/TextAnimations/EchoText/EchoText.jsx",
+      "sha256": "2257048b58015912a2d5733f99c60cd50541e9a668599a934a7c75a5f0912061"
+    },
+    "EchoText.css": {
+      "source": "src/content/TextAnimations/EchoText/EchoText.css",
+      "sha256": "aea06a4965e0aca4ae2baef52c5646f107fb2fe109687c9b978e265353ee6c8c"
+    },
+    "WarpText.jsx": {
+      "source": "src/content/TextAnimations/WarpText/WarpText.jsx",
+      "sha256": "6360f8222099f568b25359b51078f8467d7b2b1e59aed6041a0530b5e9a9008a"
+    },
+    "WarpText.css": {
+      "source": "src/content/TextAnimations/WarpText/WarpText.css",
+      "sha256": "eaef80da482536e14c92d0500643e27119b751567e7203c603d5c1174b699aae"
+    },
+    "TechText.jsx": {
+      "source": "src/content/TextAnimations/TechText/TechText.jsx",
+      "sha256": "48e388e80f75ef0f19282aaa6ec8593796de7da22f0959eab97631040eaf2b09"
+    },
+    "TechText.css": {
+      "source": "src/content/TextAnimations/TechText/TechText.css",
+      "sha256": "e71acfbf0f418e78ae3f37499ec36e4e2ca43009b5ba6dc6ac5663fb9d1dc5a8"
+    },
+    "LICENSE.md": {
+      "source": "LICENSE.md",
+      "sha256": "4bdd1fa59a6b7d5954bc3b213dbc34e455c635a94bbcecf9293553797d0fad02"
+    }
+  }
+}
