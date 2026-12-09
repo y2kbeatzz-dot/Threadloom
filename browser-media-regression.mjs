@@ -1,3 +1,5 @@
+const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAFAAAABQCAIAAAABc2X6AAAACXBIWXMAAAABAAAAAQBPJcTWAAAAc0lEQVR4nO3PAQkAMAzAsCn/rV/GoQtUQDN3zqrm+wEwMDAwMDDwmoDrAdcDrgdcD7gecD3gesD1gOsB1wOuB1wPuB5wPeB6wPWA6wHXA64HXA+4HnA94HrA9YDrAdcDrgdcD7gecD3gesD1gOsB1wOu9wCzGrZpe3VQBAAAAABJRU5ErkJggg==','base64');
+const mp3=Buffer.from('SUQzBAAAAAAAIlRTU0UAAAAOAAADTGF2ZjYxLjcuMTAzAAAAAAAAAAAAAAD/83DAAAAAAAAAAAAASW5mbwAAAA8AAAASAAAGOQApKSkpKTY2NjY2NkNDQ0NDT09PT09PXFxcXFxoaGhoaGh1dXV1dYKCgoKCgo6Ojo6Om5ubm5ubp6enp6entLS0tLTBwcHBwcHNzc3Nzdra2tra2ubm5ubm8/Pz8/Pz//////8AAAAATGF2YzYxLjE5AAAAAAAAAAAAAAAAJAPMAAAAAAAABjm4IfKNAAAAAAAAAAAAAAAAAP/zMMQADehOnF9MGAIGnZJIAF69evXr7zekJLBMCYExHJ79CgIAg4eD4Pg/UCDsuH+UOFwxy/hjgN+kMcBv0hjgN/DHSoJBIAAFpF/vuf/zMsQJEQjaiC2baAD5GBhgAX9CwLwgYDSkoBCRPYJAG0FaxAdIK6Cs/kkPYe35Ij1HqZf5eLyJdLv1A0JQl/BoSnQa/5U6DVX8ceLyIAX/8zDEBg4YWiwB3gAAIwDwRjCBCCMEkAAwEQhjFVIYMkUeg+XTvjOkGrMAYF4wMwMDBBAiHACUoizLTb3///0KwAGlvmtlAG86Ce3AdOb/8zLEDg2AUkG+nrwkIHLiGpgm40mWYToCIYBAmu0x343SH0WNsi+j0vT8pi3fT27v9v/q6iN2bH/rOOAgvFt0AjB0MDDIvM9RQ/uf6jF6//MwxBoOmFYkUuewYAfDBHAfOhgMdBxdjvyw++vXjbvuWxfcpm/t+n2ak/29FYBEnFG7Az+uFydOhXbmp+gQiM12Tiey1MMUF8wGgEiy//MwxCAOUFoxHA78CGmIu9y4ct8Rc3s0fahdmVcwZxjP5H//+vrV//zlBgofBgfFggHA4GhwCmsyd6jLqWvQwRADmMAtASTRwApLYKaM//MyxCcOIFocAOfwYJ4Et9tHZ/ilOS/1X2Wp/0f+tf/+T5rWRgIrAqpgIEojHQwLgUxSpw9MBpA9TAAgEwKgD4WACEE662aQu8jb//3ksf/zMMQwDMBaHADHfkBv/+nuagbOCNgGtADIwWIDAxlMM8IxGpjKMBbA0jAAAEEZAFiUADVscRz5Nf7e3//t/8uSowWPggOgYLGDgOYWFf/zMMQ+C4BaIACXPkCYhORlz3mXItfpgiQHSYBaAkGTIjEz9729hVntt9P9NmL/6+3//9bdSv/mURMDGUBBYwMBTB4KMOigxgaTRvANCP/zMsRRDhhaHADn8GCmHwwZMDQMBMAPzrIsq4UOutFbXbb2f7Ldv///6f/V//3EgKbjAABAIEMDAcwsHTGJINLUc0d9I1MG0AlTAVQCY8H/8zDEWg24WhwA5/BgwwTmx5/ZdZ/s//4t/qX//KCQQlwKCAIDTA4KMPhwyEQTZMaNcaPxjCOwHwwHQAfOkAWVUm8bpSnLt+3/XZk//2b/8zLEZAwgWiAA5/Bgj/b/6+j/w29QjpBAFhcOMACTGhE0ciPYnzYvyWEwmQBBMCBABhN0mfQoYA+Me32/o/qerE/+v////X1KwAGtvu2t//MwxHUOAFocAOfyYABrnQjl8HpfZpyTJXObZgEpQJWUAOK1vJD9PUavbZbYj6a/T6Ow2+jPf2mP7e/X7qkhhTAcBIMBIEgwYgPAAAEY//MwxH4NmFocAN/yYAmAqYXY3ZkqkanoaxsZvBMBiIAbFmTA9BFGgLxkAUDAP00YscB8uH1Ag4EHB9/9XpWDijzyTAAACMIDGAvL/g4Q//MyxIgNOFJFvp58JDLatuRhRX/n6DQsIBh6YGHf4K8SQYhIRDR6f+AdgQxSz+cv/xwKBknbkONJh//VjIh6Hqs6Tlhbr//1A8paBEZ4TP/zMMSVEKBiMAFeGABK6C9e4///7+PEOFAHEQVBX4fOSAPmsGupTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zMMSTGrFefFObeABVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zMsRpAAADSAHAAABVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVU=','base64');
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
@@ -19,9 +21,9 @@ try{
  const failures=[];
  page.on('pageerror',err=>failures.push(err.message));
  await page.route('https://threadloom-gallery.crystal999bots.workers.dev/**',route=>route.fulfill({status:200,contentType:'application/json',body:'{"boards":[],"reposts":[],"ok":true}'}));
- await page.route('https://res.cloudinary.com/demo/image/upload/frame.png',route=>route.fulfill({path:'fixtures/media-fixture.png',contentType:'image/png'}));
+ await page.route('https://res.cloudinary.com/demo/image/upload/frame.png',route=>route.fulfill({body:png,contentType:'image/png'}));
  await page.route('https://res.cloudinary.com/demo/video/upload/clip.mp4',route=>route.fulfill({status:404}));
- await page.route('https://res.cloudinary.com/demo/video/upload/track.mp3',route=>route.fulfill({path:'fixtures/media-fixture.mp3',contentType:'audio/mpeg',headers:{'access-control-allow-origin':'*'}}));
+ await page.route('https://res.cloudinary.com/demo/video/upload/track.mp3',route=>route.fulfill({body:mp3,contentType:'audio/mpeg',headers:{'access-control-allow-origin':'*'}}));
  const url='http://127.0.0.1:'+server.address().port;
  await page.goto(url);
  assert.equal(await page.locator('#termsDialog').evaluate(d=>d.open),true);
@@ -60,7 +62,7 @@ try{
  await page.getByRole('button',{name:'Open audio: MP3 link'}).click();
  await page.waitForFunction(()=>document.querySelector('#mediaDialogSlot audio')?.duration>0);
  await page.locator('#closeBoardMedia').click();
- await add('Local MP3','audio',null,'fixtures/media-fixture.mp3');
+ await add('Local MP3','audio',null,{name:'tone.mp3',mimeType:'audio/mpeg',buffer:mp3});
  await page.reload();
  await page.getByRole('button',{name:'Open audio: Local MP3'}).click();
  await page.waitForFunction(()=>document.querySelector('#mediaDialogSlot audio')?.duration>0);

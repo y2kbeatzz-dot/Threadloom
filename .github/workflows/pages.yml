@@ -53,9 +53,6 @@ jobs:
         run: |
           npm install --no-save --no-audit --no-fund playwright@1.57.0
           npx playwright install chromium
-          mkdir -p fixtures
-          ffmpeg -hide_banner -loglevel error -f lavfi -i sine=frequency=480:duration=1 -codec:a libmp3lame fixtures/media-fixture.mp3
-          ffmpeg -hide_banner -loglevel error -f lavfi -i color=c=purple:s=80x80 -frames:v 1 -threads 1 fixtures/media-fixture.png
           node browser-media-regression.mjs
       - uses: actions/upload-pages-artifact@v3
         with:

@@ -111,7 +111,7 @@ $('cardMediaType').onchange=()=>{
 const mediaBlobURLs=new WeakMap();
 function clearMediaCard(slot){
  const active=slot.querySelector('[data-board-player]'),url=mediaBlobURLs.get(slot);
- if(active){active.querySelector('.loom-waveform')?.dispatchEvent(new Event('threadloom:close-player'));active.remove();}
+ if(active){for(const media of active.matches('audio,video')?[active]:active.querySelectorAll('audio,video'))media.pause();active.querySelector('.loom-waveform')?.dispatchEvent(new Event('threadloom:close-player'));active.remove();}
  slot.querySelector('.loom-open-source')?.remove();
  if(url){URL.revokeObjectURL(url);mediaBlobURLs.delete(slot);}
 }
@@ -389,7 +389,7 @@ async function reposts(){
   }catch(e){if(repostMode)$('pubNote').textContent=e.message;}
 }
 
-function detail(b,c,id='',author='',profile=b?.profile){const v=valid(b);displayedTheme=v.theme;window.ThreadloomFX?.clearTitle();const title=$('detailTitle');title.textContent=v.title;title.dataset.textFx=v.theme.titleFx;title.dataset.fxTitle=v.title;title.classList.toggle('fx-text-target',v.theme.titleFx!=='none');if(v.theme.titleFx!=='none')title.tabIndex=0;else title.removeAttribute('tabindex');$('detailCategory').textContent=c;$('detailAuthor').textContent=author?'Shared by '+author+' · name is not verified':'';showPostingProfile(profile);$('detailCards').replaceChildren();for(const card of v.cards){const a=el('article');a.className='entry';a.append(fxHeading('span',card.date,card.labelFx,'label'),fxHeading('h2',card.title,card.textFx),fxHeading('p',card.body,card.noteFx,'notes'));if(card.media)a.append(boardMediaButton(card,false));$('detailCards').append(a);cardDecoration(a,v.theme.cardStyle);}$('editCopy').onclick=()=>openDraft(v);activeCommentBoard=id;$('commentsPane').hidden=!id;$('reportBoard').hidden=!id;$('reportBoard').onclick=()=>showReport('board',id);$('commentForm').reset();try{$('commentAuthor').value=localStorage.getItem('loom-display-name-v1')||'';}catch{}section('detail');activeFX();if(id)loadComments(id);attachCommunity(id);}
+function detail(b,c,id='',author='',profile=b?.profile){const v=valid(b);displayedTheme=v.theme;window.ThreadloomFX?.clearTitle();const title=$('detailTitle');title.textContent=v.title;title.dataset.textFx=v.theme.titleFx;title.dataset.fxTitle=v.title;title.classList.toggle('fx-text-target',v.theme.titleFx!=='none');if(v.theme.titleFx!=='none')title.tabIndex=0;else title.removeAttribute('tabindex');$('detailCategory').textContent=c;$('detailAuthor').textContent=author?'Shared by '+author+' · name is not verified':'';showPostingProfile(profile);for(const player of $('detailCards').querySelectorAll('[data-board-player]'))clearMediaCard(player.parentElement);$('detailCards').replaceChildren();for(const card of v.cards){const a=el('article');a.className='entry';a.append(fxHeading('span',card.date,card.labelFx,'label'),fxHeading('h2',card.title,card.textFx),fxHeading('p',card.body,card.noteFx,'notes'));if(card.media)a.append(boardMediaButton(card,false));$('detailCards').append(a);cardDecoration(a,v.theme.cardStyle);}$('editCopy').onclick=()=>openDraft(v);activeCommentBoard=id;$('commentsPane').hidden=!id;$('reportBoard').hidden=!id;$('reportBoard').onclick=()=>showReport('board',id);$('commentForm').reset();try{$('commentAuthor').value=localStorage.getItem('loom-display-name-v1')||'';}catch{}section('detail');activeFX();if(id)loadComments(id);attachCommunity(id);}
 
 $('category').onchange=gallery;
 let reportTarget=null;
@@ -500,7 +500,7 @@ if(!API)$('pubNote').textContent='Gallery examples are available. Use Share boar
 else{$('post').textContent='Publish board';$('postHeading').textContent='Publish to the gallery';$('postDescription').textContent='Anyone can open this board after its warning. Your display name is public and not verified. Do not share private material.';$('postSubmit').textContent='Publish to gallery';}
 
 window.addEventListener('threadloom-effects-ready',()=>{activeFX();for(const n of $('nodes').children)cardDecoration(n,board.theme.cardStyle);});
-draw();window.ThreadloomNav.onChange(id=>{activeFX();if(id!=='detail'){for(const player of $('detailCards').querySelectorAll('[data-board-player]'))player.remove();window.ThreadloomFX?.reflective(null);}if(id==='editor'){fit();refreshNoteButtons();}else if(id==='collection')listLocal();else if(id==='public')repostMode?reposts():gallery();});
+draw();window.ThreadloomNav.onChange(id=>{activeFX();if(id!=='detail'){for(const player of $('detailCards').querySelectorAll('[data-board-player]'))clearMediaCard(player.parentElement);window.ThreadloomFX?.reflective(null);}if(id==='editor'){fit();refreshNoteButtons();}else if(id==='collection')listLocal();else if(id==='public')repostMode?reposts():gallery();});
 
 openSharedLink();
 
