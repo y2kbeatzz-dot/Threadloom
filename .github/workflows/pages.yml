@@ -25,11 +25,19 @@ jobs:
       - uses: actions/configure-pages@v5
         with:
           enablement: true
-      - name: Publish maintenance page only
+      - name: Verify moderation and reporting
+        run: node --experimental-sqlite moderation-regression.mjs
+      - name: Build public site only
         run: |
           mkdir -p _site
-          cp maintenance.html _site/index.html
+          npm install --no-audit --no-fund
+          npm run build:heading
+          cp app.html _site/index.html
           cp maintenance.html _site/404.html
+          cp app.js config.js navigation.js consent.js polish.css threadloom.svg _site/
+          test -f _site/heading.css
+          test ! -e _site/moderation.js
+          test ! -e _site/worker.mjs
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
