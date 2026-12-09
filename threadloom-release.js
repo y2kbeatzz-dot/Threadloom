@@ -17,7 +17,7 @@
     return el;
   };
   const fallbackTrigger = !document.getElementById('threadloomWhatsNew');
-  const trigger = document.getElementById('threadloomWhatsNew') || create('button', 'What’s new');
+  const trigger = document.getElementById('threadloomWhatsNew') || create('button', 'Updates');
   trigger.id = 'threadloomWhatsNew';
   trigger.type = 'button';
   trigger.hidden = true;
