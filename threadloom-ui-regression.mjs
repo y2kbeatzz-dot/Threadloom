@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync as read} from 'node:fs';
-import {sanitizedBoard} from './handler.mjs';
+import {sanitizedBoard,postingProfile} from './handler.mjs';
 const html=read('app.html','utf8'), js=read('app.js','utf8'), nav=read('navigation.js','utf8');
 const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
 assert.equal(new Set(ids).size,ids.length,'duplicate DOM ID');
@@ -17,3 +17,8 @@ assert.equal(safe.theme.fxA,undefined);
 assert.equal(safe.theme.saturation,200);
 assert.equal(safe.cards[0].textFx,undefined);
 console.log('Passed board detail markup, reporting wiring, style round trip and bounded style validation.');
+
+assert.deepEqual(postingProfile({pronouns:'she/her',bio:'I make small worlds.',role:'owner'}),{pronouns:'she/her',bio:'I make small worlds.'});
+assert.deepEqual(postingProfile(undefined),{});
+assert.throws(()=>postingProfile({pronouns:'x'.repeat(33)}));
+assert.throws(()=>postingProfile({bio:'Email me at user@example.com'}));

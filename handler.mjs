@@ -14,6 +14,14 @@ const BOARD_BACKGROUND=new Set(['classic','micro-slats','galaxy','dither','dot-f
 const BOARD_CURSOR=new Set(['none','ribbons','splash','crosshair','ghost','target']);
 const BOARD_CARD_STYLE=new Set(['plain','glass','shine','glass-shine']);
 const BOARD_TEXT_EFFECT=new Set(['none','ascii','type','echo','warp','tech']);
+export function postingProfile(value){
+ if(value===undefined)return {};
+ if(!value||typeof value!=='object'||Array.isArray(value))throw Error('Invalid posting profile.');
+ const p=text(value.pronouns??'',32),bio=text(value.bio??'',180);
+ if(p===null||p&&!/^[\p{L}\p{M} ./'’(),_–-]{1,32}$/u.test(p)||p&&badText(p))throw Error('Use up to 32 characters for pronouns, without links.');
+ if(bio===null||bio&&badText(bio))throw Error('Use up to 180 characters for your bio, without links or contact details.');
+ return {...(p?{pronouns:p}:{}),...(bio?{bio}:{})};
+}
 export function sanitizedBoard(b){
  if(!b||!text(b.title,80)||!Array.isArray(b.cards)||!Array.isArray(b.edges)||b.cards.length===0||b.cards.length>50||b.edges.length>140)throw Error('Give the board a title and use 1–50 text cards.');
  const ids=new Set(),cards=b.cards.map(c=>{if(!c||typeof c.id!=='string'||!/^[-\w]{1,60}$/.test(c.id)||ids.has(c.id)||!text(c.title,80)||text(c.date,40)===null||text(c.body,800)===null||!['x','y'].every(k=>Number.isFinite(c[k])&&Math.abs(c[k])<60000))throw Error('A card has an invalid field.');ids.add(c.id);return {id:c.id,title:text(c.title,80),date:text(c.date,40),body:text(c.body,800),x:Math.round(c.x),y:Math.round(c.y),...Object.fromEntries(['textFx','labelFx','noteFx'].filter(k=>BOARD_TEXT_EFFECT.has(c[k])&&c[k]!=='none').map(k=>[k,c[k]]))};});
@@ -63,7 +71,7 @@ export function createHandler(){return {async fetch(req,env,ctx){
  if(path==='/api/gallery'&&method==='GET'){const {results}=await db.prepare("SELECT id,title,category,json_extract(body,'$.warning') AS warning_json,json_extract(body,'$.author') AS author FROM boards WHERE status='approved' ORDER BY created DESC LIMIT 60").all();return json({boards:results.map(({warning_json,...r})=>{const warning=warning_json?JSON.parse(warning_json):null;return {...r,title:warning?.type&&warning.type!=='none'?'Board with a content warning':r.title,warning};})});}
  if(path.startsWith('/api/board/')&&method==='GET'){const id=path.slice(11);if(!UUID.test(id))return deny();const row=await db.prepare("SELECT body FROM boards WHERE id=? AND status='approved'").bind(id).first();if(!row)return deny();const board=JSON.parse(row.body);if(board.warning?.type&&req.headers.get('x-threadloom-acknowledgement')!=='view-v1')return json({error:'Confirm the content warning first.',warning:board.warning},428);return json({board});}
  if(path==='/api/submit'&&method==='POST'){
-  let form,board;try{form=await read(req);if(form?.consent!==true||form.terms!=='2026-12-v2'||!CATEGORIES.has(form?.category)||form.website)throw Error('Choose a category and confirm that you can share this board.');board=sanitizedBoard(form.board);board.warning=warningFor(board,form.warning);board.author=displayName(form.author);if(!board.author)throw Error('Enter a display name using 3–24 letters, numbers, underscores or hyphens.');}catch(e){return json({error:e.message},400);}
+  let form,board;try{form=await read(req);if(form?.consent!==true||form.terms!=='2026-12-v2'||!CATEGORIES.has(form?.category)||form.website)throw Error('Choose a category and confirm that you can share this board.');board=sanitizedBoard(form.board);board.warning=warningFor(board,form.warning);board.author=displayName(form.author);const profile=postingProfile(form.profile);if(Object.keys(profile).length)board.profile=profile;if(!board.author)throw Error('Enter a display name using 3–24 letters, numbers, underscores or hyphens.');}catch(e){return json({error:e.message},400);}
   const day=Math.floor(now/86400000);const ip=req.headers.get('cf-connecting-ip')||'unknown';
   const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode((await rateSecret(db))+'|'+day+'|'+ip));
   const bucket=Array.from(new Uint8Array(h),x=>x.toString(16).padStart(2,'0')).join('');

@@ -50,3 +50,5 @@
 #readerDialog{width:min(38rem,calc(100vw - 2rem));max-height:85dvh;overflow:auto}
 #readerBody{white-space:pre-wrap;overflow-wrap:anywhere;font-size:1rem;line-height:1.6;color:#dce8e2;padding-bottom:1.35rem}
 #readerDialog h2{overflow-wrap:anywhere}
+
+.posting-profile{border:1px solid color-mix(in srgb,var(--active-accent,#a5e7bd) 30%,transparent);border-radius:13px;padding:.8rem 1rem;margin:.85rem 0;background:color-mix(in srgb,#121f1c 94%,var(--active-accent,#a5e7bd));overflow-wrap:anywhere}.posting-profile h2{font-size:1.05rem;margin:.05rem 0 .45rem}.posting-profile p{margin:.25rem 0}.posting-profile #detailBio{white-space:pre-wrap}
