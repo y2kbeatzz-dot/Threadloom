@@ -19,6 +19,7 @@ export function sanitizedBoard(b){
  return {title:text(b.title,80),cards,edges:b.edges,...(Object.keys(theme).length?{theme}:{})};
 }
 const FRONTEND='https://y2kbeatzz-dot.github.io';
+const rateSecret=env=>env.RATE_KEY||env.MODERATOR_KEY;
 const headers={'cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer','access-control-allow-origin':FRONTEND,'access-control-allow-methods':'GET, POST, OPTIONS','access-control-allow-headers':'Content-Type, X-Threadloom-Acknowledgement, Authorization','content-security-policy':"default-src 'none'; frame-ancestors 'none'"};
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{...headers,'content-type':'application/json; charset=utf-8'}});
 const deny=()=>json({error:'Not found.'},404);
@@ -46,7 +47,7 @@ async function read(req){
 export function createHandler(){return {async fetch(req,env,ctx){
  const path=new URL(req.url).pathname;const method=req.method;
  if(method==='OPTIONS'&&path.startsWith('/api/'))return new Response(null,{status:204,headers});
- if(path==='/health'&&method==='GET')return json({ok:true,publishing:!!env.DB&&!!env.MODERATOR_KEY&&!!env.RATE_KEY});
+ if(path==='/health'&&method==='GET')return json({ok:true,publishing:!!env.DB&&!!env.MODERATOR_KEY&&!!rateSecret(env)});
 
  if(!path.startsWith('/api/'))return deny();
  if(!env.DB)return json({error:'The gallery is not connected yet. You can still save drafts and export boards.'},503);
@@ -55,10 +56,10 @@ export function createHandler(){return {async fetch(req,env,ctx){
  if(path==='/api/gallery'&&method==='GET'){const {results}=await db.prepare("SELECT id,title,category,json_extract(body,'$.warning') AS warning_json FROM boards WHERE status='approved' ORDER BY created DESC LIMIT 60").all();return json({boards:results.map(({warning_json,...r})=>{const warning=warning_json?JSON.parse(warning_json):null;return {...r,title:warning?.type&&warning.type!=='none'?'Board with a content warning':r.title,warning};})});}
  if(path.startsWith('/api/board/')&&method==='GET'){const id=path.slice(11);if(!UUID.test(id))return deny();const row=await db.prepare("SELECT body FROM boards WHERE id=? AND status='approved'").bind(id).first();if(!row)return deny();const board=JSON.parse(row.body);if(board.warning?.type&&req.headers.get('x-threadloom-acknowledgement')!=='view-v1')return json({error:'Confirm the content warning first.',warning:board.warning},428);return json({board});}
  if(path==='/api/submit'&&method==='POST'){
-  if(!env.MODERATOR_KEY||env.MODERATOR_KEY.length<32||!env.RATE_KEY||env.RATE_KEY.length<32)return json({error:'Submissions are not open yet.'},503);
+  if(!env.MODERATOR_KEY||env.MODERATOR_KEY.length<32||!rateSecret(env)||rateSecret(env).length<32)return json({error:'Submissions are not open yet.'},503);
   let form,board;try{form=await read(req);if(form?.consent!==true||form.terms!=='2026-12-v2'||!CATEGORIES.has(form?.category)||form.website)throw Error('Choose a category and confirm that you can share this board.');board=sanitizedBoard(form.board);board.warning=warningFor(board,form.warning);}catch(e){return json({error:e.message},400);}
   const day=Math.floor(now/86400000);const ip=req.headers.get('cf-connecting-ip')||'unknown';
-  const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(env.RATE_KEY+'|'+day+'|'+ip));
+  const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(rateSecret(env)+'|'+day+'|'+ip));
   const bucket=Array.from(new Uint8Array(h),x=>x.toString(16).padStart(2,'0')).join('');
   const expires=(day+1)*86400000;
   const budget=await db.prepare("INSERT INTO limits VALUES(?,1,?) ON CONFLICT(bucket) DO UPDATE SET uses=uses+1 WHERE uses < 5 RETURNING uses").bind(bucket,expires).first();
@@ -74,12 +75,12 @@ export function createHandler(){return {async fetch(req,env,ctx){
   if(req.headers.get('x-threadloom-acknowledgement')!=='view-v1')return json({error:'Acknowledge the board warning first.'},428);
   if(method==='GET')return json({comments:(await db.prepare('SELECT id,body,created FROM comments WHERE board_id=? ORDER BY created DESC LIMIT 60').bind(parent).all()).results});
   if(method==='POST'){
-   if(!env.MODERATOR_KEY||env.MODERATOR_KEY.length<32||!env.RATE_KEY||env.RATE_KEY.length<32)return json({error:'Comments are not open yet.'},503);
+   if(!env.MODERATOR_KEY||env.MODERATOR_KEY.length<32||!rateSecret(env)||rateSecret(env).length<32)return json({error:'Comments are not open yet.'},503);
    let form;try{form=await read(req);}catch(e){return json({error:e.message},400);}
    const body=text(form?.body,400);
    if(!body||form.terms!=='2026-12-v2'||badText(body))return json({error:'Use 1–400 characters without links, contact details or targeted abuse.'},400);
    const day=Math.floor(now/86400000),ip=req.headers.get('cf-connecting-ip')||'unknown';
-   const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(env.RATE_KEY+'|comment|'+day+'|'+ip));
+   const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(rateSecret(env)+'|comment|'+day+'|'+ip));
    const key=Array.from(new Uint8Array(hash),x=>x.toString(16).padStart(2,'0')).join('');
    const budget=await db.prepare("INSERT INTO limits VALUES(?,1,?) ON CONFLICT(bucket) DO UPDATE SET uses=uses+1 WHERE uses<12 RETURNING uses").bind(key,(day+1)*86400000).first();
    if(!budget)return json({error:'Daily comment limit reached.'},429);
