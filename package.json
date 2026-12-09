@@ -7,7 +7,7 @@
     "test": "node --test test.mjs",
     "build:heading": "esbuild heading.jsx --bundle --minify --define:process.env.NODE_ENV=\\\"production\\\" --outfile=_site/heading.js",
     "deploy": "wrangler deploy --config wrangler.jsonc && wrangler d1 execute threadloom-gallery --remote --file=schema.sql --config wrangler.jsonc",
-    "build:effects": "node fetch-react-bits.mjs && esbuild board-effects.jsx --bundle --minify --define:process.env.NODE_ENV=\\\"production\\\" --outfile=_site/effects.js"
+    "build:effects": "node fetch-react-bits.mjs && esbuild board-effects.jsx --bundle --jsx=automatic --minify --define:process.env.NODE_ENV=\\\"production\\\" --outfile=_site/effects.js"
   },
   "dependencies": {
     "react": "19.2.3",
