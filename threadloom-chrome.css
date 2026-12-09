@@ -16,3 +16,6 @@ header nav .tl-nav-enhanced{display:none}
 [data-fx-card*="shine"]:hover{border-color:color-mix(in srgb,var(--active-accent,#a5e7bd) 60%,#fff)}
 @media(max-width:450px){#fxNav .gooey-nav{--gn-x:8px;--gn-font:12px}}
 @media(prefers-reduced-motion:reduce){.tl-spark-overlay{display:none}}
+
+/* Keep the native controls as a fallback unless the Dock has rendered its buttons. */
+#editor:has(#fxDock button) .toolbar :is(#add,#theme,#in,#out,#bookmark,#post){display:none}
