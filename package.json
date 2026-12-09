@@ -5,15 +5,13 @@
   "scripts": {
     "build": "node build.mjs",
     "test": "node --test test.mjs",
-    "build:heading": "esbuild heading.jsx --bundle --minify --define:process.env.NODE_ENV=\\\"production\\\" --outfile=_site/heading.js",
-    "deploy": "wrangler deploy --config wrangler.jsonc && wrangler d1 execute threadloom-gallery --remote --file=schema.sql --config wrangler.jsonc"
+    "build:heading": "esbuild heading.jsx --bundle --minify --define:process.env.NODE_ENV=\\\"production\\\" --outfile=_site/heading.js"
   },
   "dependencies": {
     "react": "19.2.3",
     "react-dom": "19.2.3"
   },
   "devDependencies": {
-    "esbuild": "0.25.12",
-    "wrangler": "4.52.0"
+    "esbuild": "0.25.12"
   }
 }
