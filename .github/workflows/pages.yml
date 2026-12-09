@@ -25,14 +25,11 @@ jobs:
       - uses: actions/configure-pages@v5
         with:
           enablement: true
-      - name: Stage the browser-only site
+      - name: Publish maintenance page only
         run: |
           mkdir -p _site
-          cp app.html _site/index.html
-          cp app.js config.js consent.js navigation.js polish.css threadloom.svg _site/
-          npm install --no-audit --no-fund
-          npm run build:heading
-          test -s _site/heading.js && test -s _site/heading.css
+          cp maintenance.html _site/index.html
+          cp maintenance.html _site/404.html
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

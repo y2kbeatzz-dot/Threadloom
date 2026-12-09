@@ -50,6 +50,7 @@ export function createHandler(){return {async fetch(req,env,ctx){
  if(path==='/health'&&method==='GET')return json({ok:true,publishing:!!env.DB});
 
  if(!path.startsWith('/api/'))return deny();
+ if(env.PUBLIC_OPEN!=='true')return json({error:'Threadloom is paused.'},503);
  if(!env.DB)return json({error:'The gallery is not connected yet. You can still save drafts and export boards.'},503);
  const db=env.DB;const now=Date.now();
  try{
