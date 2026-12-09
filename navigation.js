@@ -1,7 +1,7 @@
 'use strict';
 (() => {
  const routes=Object.freeze({editor:'editor',collection:'my-boards',public:'gallery',detail:'board'});
- const sections=['editor','collection','public','detail','review'];
+ const sections=['editor','collection','public','detail'];
  const links={editor:'editTab',collection:'collectionTab',public:'galleryTab',detail:'galleryTab'};
  const listeners=new Set();
  let selected=null, canShowDetail=false;
