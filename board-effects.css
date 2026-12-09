@@ -15,3 +15,20 @@
 .fx-community{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-block:10px}
 .fx-community button[aria-pressed=true]{border-color:var(--active-accent);background:#244838;color:#f3fcf6}
 .fx-community output{font-variant-numeric:tabular-nums}
+
+/* The board stays the focus: a short hero with an orbiting trace. */
+.loom-hero{isolation:isolate;position:relative;overflow:hidden;display:grid;grid-template-columns:minmax(0,1.45fr) minmax(110px,1fr);align-items:center;gap:clamp(8px,2vw,30px);margin:0 0 1.3rem;padding:clamp(1rem,3vw,2.2rem);border:1px solid color-mix(in srgb,var(--active-accent,#a5e7bd) 28%,transparent);border-radius:22px;background:radial-gradient(ellipse at 85% 20%,color-mix(in srgb,var(--active-accent,#a5e7bd) 14%,transparent),transparent 64%),linear-gradient(110deg,#0e1917,#161425)}
+.loom-hero .hero-title{position:relative;margin:.3rem 0 .7rem;font-size:clamp(2rem,6.5vw,4.55rem);letter-spacing:-.066em;line-height:1.02;color:#f6faf8;text-wrap:balance}
+.loom-hero .small{max-width:46ch;margin:0;color:#c1d2cc}
+.loom-map{width:100%;min-width:0;overflow:visible;color:var(--active-accent,#a5e7bd)}
+.loom-map-line,.loom-map-trace{stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
+.loom-map-line{opacity:.25}.loom-map-trace{stroke-dasharray:45 300;animation:loom-trace 5.5s linear infinite;filter:drop-shadow(0 0 4px currentColor)}
+.loom-map circle{stroke:currentColor;stroke-width:1.6;fill:#151b21;filter:drop-shadow(0 0 5px currentColor)}
+@keyframes loom-trace{from{stroke-dashoffset:345}to{stroke-dashoffset:0}}
+@media(max-width:530px){.loom-hero{grid-template-columns:1fr}.loom-map{width:70%;justify-self:end;max-height:72px}}
+@media(prefers-reduced-motion:reduce){.loom-map-trace{animation:none}}
+.fx-card-text-fields .small{flex:1 0 100%;margin:0}
+.fx-text-target:focus-visible{outline:1px solid var(--active-accent,#a5e7bd);outline-offset:3px;border-radius:3px}
+.fx-text-target[data-fx-part=label].fx-text-playing{filter:drop-shadow(0 0 6px color-mix(in srgb,var(--active-accent,#a5e7bd) 48%,transparent))}
+.fx-text-target[data-fx-part=notes] .fx-heading-overlay{max-height:1.35em;opacity:.42;transform:translateY(2px);mix-blend-mode:screen;white-space:nowrap}
+.fx-text-target[data-fx-part=notes].fx-text-playing{color:color-mix(in srgb,var(--active-accent,#a5e7bd) 55%,#eef4f1)}

@@ -77,7 +77,7 @@ function surface(node,t){
 }
 let titleTarget=null,titleRoot=null,overlay=null;
 function clearTitle(){
-  if(titleRoot){titleRoot.unmount();overlay.remove();titleTarget.classList.remove('fx-text-running');}
+  if(titleRoot){titleRoot.unmount();overlay.remove();titleTarget.classList.remove('fx-text-running','fx-text-playing');}
   titleRoot=null;overlay=null;titleTarget=null;
 }
 function HeadingFx({type,text,size}){
@@ -97,12 +97,16 @@ function activateTitle(target){
   overlay=document.createElement('span');overlay.className='fx-heading-overlay';overlay.setAttribute('aria-hidden','true');target.appendChild(overlay);
   titleRoot=createRoot(overlay);
   // Keep native text visible for WebGL styles; the layers are decorative and may be unavailable.
-  if(['type','echo','tech'].includes(target.dataset.textFx))target.classList.add('fx-text-running');
-  const txt=target.dataset.fxTitle;
+  const part=target.dataset.fxPart||'title', full=target.dataset.fxTitle;
+  target.classList.add('fx-text-playing');
+  if(part!=='notes'&&['type','echo','tech'].includes(target.dataset.textFx))target.classList.add('fx-text-running');
+  const txt=part==='notes'&&full.length>48?full.slice(0,45)+'…':full;
   titleRoot.render(<SafeFx fallback={<span className="fx-text-fallback">{txt}</span>}><HeadingFx type={target.dataset.textFx} text={txt} size={size}/></SafeFx>);
 }
 document.addEventListener('pointerover',e=>activateTitle(e.target.closest?.('.fx-text-target')));
-document.addEventListener('pointerout',e=>{if(titleTarget?.contains(e.target)&&!titleTarget.contains(e.relatedTarget))clearTitle();});
+document.addEventListener('pointerout',e=>{if(titleTarget?.contains(e.target)&&!titleTarget.contains(e.relatedTarget)&&!titleTarget.matches(':focus-visible'))clearTitle();});
+document.addEventListener('focusin',e=>activateTitle(e.target.closest?.('.fx-text-target')));
+document.addEventListener('focusout',e=>{if(titleTarget?.contains(e.target)&&!titleTarget.contains(e.relatedTarget))clearTitle();});
 const counterRoots=new WeakMap();
 function count(node,n){
   if(!node)return;

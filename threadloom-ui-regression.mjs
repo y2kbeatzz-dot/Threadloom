@@ -7,7 +7,7 @@ assert.equal(new Set(ids).size,ids.length,'duplicate DOM ID');
 for(const id of [...js.matchAll(/\$\('([\w-]+)'\)/g)].map(m=>m[1]).concat(['detail','backGallery','fxDock','fxNav','fxMotion']))assert.ok(ids.includes(id),'missing UI element '+id);
 assert.match(nav,/detail/);
 assert.match(js,/await api\('report'/);
-const board={title:'Stylized plan',cards:[{id:'note',title:'Start',body:'Read the plan.',date:'Step 1',x:0,y:0,textFx:'warp'}],edges:[],theme:{background:'heatwave',cursor:'target',cardStyle:'glass-shine',titleFx:'echo',fxA:'#aabbff',fxB:'#113344',saturation:125}};
+const board={title:'Stylized plan',cards:[{id:'note',title:'Start',body:'Read the plan.',date:'Step 1',x:0,y:0,textFx:'warp',labelFx:'tech',noteFx:'echo'}],edges:[],theme:{background:'heatwave',cursor:'target',cardStyle:'glass-shine',titleFx:'echo',fxA:'#aabbff',fxB:'#113344',saturation:125}};
 assert.deepEqual(sanitizedBoard(board),board);
 const other=structuredClone(board);other.theme.background='bad';other.theme.cursor='bad';other.theme.fxA='url(no)';other.theme.saturation=500;other.cards[0].textFx='bad';
 const safe=sanitizedBoard(other);
