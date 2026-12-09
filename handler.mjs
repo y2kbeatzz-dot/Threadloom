@@ -68,6 +68,35 @@ export function createHandler(){return {async fetch(req,env,ctx){
   ctx?.waitUntil?.(db.batch([db.prepare("DELETE FROM limits WHERE expires < ?").bind(now),db.prepare("DELETE FROM boards WHERE status!='approved' AND created < ?").bind(now-14*86400000)]).catch(()=>{}));
   return json({id,status:'published'},201);
  }
+ if(path.startsWith('/api/comments/')){
+  const parent=path.slice('/api/comments/'.length);
+  if(!UUID.test(parent)||!await db.prepare("SELECT id FROM boards WHERE id=? AND status='approved'").bind(parent).first())return deny();
+  if(req.headers.get('x-threadloom-acknowledgement')!=='view-v1')return json({error:'Acknowledge the board warning first.'},428);
+  if(method==='GET')return json({comments:(await db.prepare('SELECT id,body,created FROM comments WHERE board_id=? ORDER BY created DESC LIMIT 60').bind(parent).all()).results});
+  if(method==='POST'){
+   if(!env.MODERATOR_KEY||env.MODERATOR_KEY.length<32||!env.RATE_KEY||env.RATE_KEY.length<32)return json({error:'Comments are not open yet.'},503);
+   let form;try{form=await read(req);}catch(e){return json({error:e.message},400);}
+   const body=text(form?.body,400);
+   if(!body||form.terms!=='2026-12-v2'||badText(body))return json({error:'Use 1–400 characters without links, contact details or targeted abuse.'},400);
+   const day=Math.floor(now/86400000),ip=req.headers.get('cf-connecting-ip')||'unknown';
+   const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(env.RATE_KEY+'|comment|'+day+'|'+ip));
+   const key=Array.from(new Uint8Array(hash),x=>x.toString(16).padStart(2,'0')).join('');
+   const budget=await db.prepare("INSERT INTO limits VALUES(?,1,?) ON CONFLICT(bucket) DO UPDATE SET uses=uses+1 WHERE uses<12 RETURNING uses").bind(key,(day+1)*86400000).first();
+   if(!budget)return json({error:'Daily comment limit reached.'},429);
+   const id=crypto.randomUUID();
+   const saved=await db.prepare('INSERT INTO comments SELECT ?,?,?,? WHERE (SELECT count(*) FROM comments WHERE board_id=?) < 300').bind(id,parent,body,now,parent).run();
+   if(!saved.meta.changes)return json({error:'This board has reached its comment limit.'},429);
+   ctx?.waitUntil?.(db.prepare("DELETE FROM limits WHERE expires < ?").bind(now).run().catch(()=>{}));
+   return json({id,body,created:now},201);
+  }return deny();
+ }
+ if(path==='/api/moderation/remove-comment'&&method==='POST'){
+  if(!await operator(req,env))return deny();
+  let form;try{form=await req.json();}catch{return json({error:'Invalid request.'},400);}
+  if(!UUID.test(form?.id||''))return deny();
+  const result=await db.prepare("DELETE FROM comments WHERE id=?").bind(form.id).run();
+  return result.meta.changes?json({ok:true}):deny();
+ }
  if(path==='/api/moderation/remove'&&method==='POST'){
   if(!await operator(req,env))return deny();
   let form;try{form=await req.json();}catch{return json({error:'Invalid request.'},400);}
