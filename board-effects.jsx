@@ -22,6 +22,7 @@ import CountUp from './vendor/react-bits/effects/CountUp.jsx';
 import './threadloom-chrome.jsx';
 import { motion } from './motion-preference.mjs';
 import ReflectiveCard from './vendor/react-bits/effects/ReflectiveCard.jsx';
+import TiltedCard, { TiltedCardLayer } from './vendor/react-bits/effects/TiltedCard.jsx';
 
 const enabled=()=>!motion.isPaused()&&!document.hidden;
 class SafeFx extends Component{
@@ -129,7 +130,82 @@ function reflective(node){
  profileEffectHost=node;profileEffectRoot=createRoot(node);
  profileEffectRoot.render(<SafeFx><ReflectiveCard width="100%" height="100%" radius={12} webcam={false} badge="" status="" idLabel="" idValue="" tint="#ffffff" metalness={1} roughness={0.36} blurStrength={6} shine={0.62} glare={0.32} tiltStrength={3} intro={false}><span aria-hidden="true"/></ReflectiveCard></SafeFx>);
 }
-function refresh(){reflective(profileLayer);
+// Only one photo tilts at a time. The original image and zoom button stay in the DOM.
+const tiltButtons=new WeakSet();
+const fineHover=window.matchMedia('(any-hover: hover) and (any-pointer: fine)');
+let photoTilt=null;
+function stopPhotoTilt(button){
+  const current=photoTilt;
+  if(!current||button&&current.button!==button)return;
+  photoTilt=null;
+  current.watcher.disconnect();
+  current.resize?.disconnect();
+  current.button.classList.remove('fx-photo-tilted');
+  current.root.unmount();
+  current.layer.remove();
+}
+function trackPhotoTilt(button,event){
+  if(!event.isTrusted||(event.pointerType!=='mouse'&&event.pointerType!=='pen'))return;
+  const current=photoTilt;
+  if(!current||current.button!==button)return;
+  const {clientX,clientY,pointerType}=event;
+  // The decorative sibling never takes input. Pass position only, after real bubbling,
+  // so the upstream figure gets its native hover motion without taking the zoom click.
+  queueMicrotask(()=>{
+    if(current!==photoTilt)return;
+    current.layer.querySelector('.tilted-card')?.dispatchEvent(new PointerEvent('pointermove',{clientX,clientY,pointerType}));
+  });
+}
+function tiltPhoto(button,image){
+  if(!(button instanceof HTMLButtonElement)||!(image instanceof HTMLImageElement)||!button.contains(image)||tiltButtons.has(button))return;
+  const frame=button.parentElement;
+  if(!frame?.classList.contains('loom-photo-frame'))return;
+  tiltButtons.add(button);
+  const start=event=>{
+    if(!event.isTrusted||!fineHover.matches||!enabled()||(event.pointerType!=='mouse'&&event.pointerType!=='pen')||
+      button.getAttribute('aria-pressed')==='true'||!image.complete||!image.naturalWidth||!image.currentSrc)return;
+    if(photoTilt?.button!==button){
+      stopPhotoTilt();
+      const layer=document.createElement('div');
+      layer.className='fx-photo-tilt-layer';
+      layer.setAttribute('aria-hidden','true');
+      layer.inert=true;
+      frame.append(layer);
+      const watcher=new MutationObserver(()=>{
+        if(!button.isConnected||!layer.isConnected||button.getAttribute('aria-pressed')==='true')stopPhotoTilt(button);
+      });
+      watcher.observe(button,{attributes:true,attributeFilter:['aria-pressed']});
+      watcher.observe(document.body,{childList:true,subtree:true});
+      const refreshSize=()=>{
+        layer.style.left=(button.offsetLeft+image.offsetLeft)+'px';
+        layer.style.top=(button.offsetTop+image.offsetTop)+'px';
+        layer.style.width=image.offsetWidth+'px';
+        layer.style.height=image.offsetHeight+'px';
+      };
+      const resize=typeof ResizeObserver==='function'?new ResizeObserver(refreshSize):null;
+      resize?.observe(image);
+      refreshSize();
+      const root=createRoot(layer);
+      photoTilt={button,layer,root,watcher,resize};
+      root.render(<SafeFx><TiltedCard containerWidth="100%" containerHeight="100%" imageWidth="100%" imageHeight="100%"
+        rotateAmplitude={12} scaleOnHover={1.05} glare={0.5} shadow={0.5} radius={12} flipOnClick={false}
+        gyroscope={false} showTooltip={false} intro={false}>
+        <img className="tilted-card__img tl-tilt-photo" src={image.currentSrc} alt="" draggable={false}
+          referrerPolicy="no-referrer" decoding="async" style={{'--tc-depth':-8}}
+          onLoad={()=>{if(photoTilt?.layer===layer){layer.dataset.ready='true';button.classList.add('fx-photo-tilted');}}}
+          onError={()=>queueMicrotask(()=>{if(photoTilt?.layer===layer)stopPhotoTilt(button);})}/>
+        <TiltedCardLayer depth={30}><span className="tl-tilt-photo-rim"/></TiltedCardLayer>
+      </TiltedCard></SafeFx>);
+    }
+    trackPhotoTilt(button,event);
+  };
+  button.addEventListener('pointerenter',start);
+  button.addEventListener('pointermove',start,{passive:true});
+  for(const event of ['pointerleave','pointercancel','click'])button.addEventListener(event,()=>stopPhotoTilt(button));
+  image.addEventListener('error',()=>stopPhotoTilt(button));
+}
+fineHover.addEventListener('change',()=>{if(!fineHover.matches)stopPhotoTilt();});
+function refresh(){reflective(profileLayer);if(!enabled())stopPhotoTilt();
   const paused=motion.isPaused();
   document.documentElement.classList.toggle('fx-reduced',paused);
   clearTitle();surface(current,theme);
@@ -140,7 +216,7 @@ function refresh(){reflective(profileLayer);
 const toggle=document.getElementById('fxMotion');
 if(toggle)toggle.onclick=()=>motion.setPaused(!motion.isPaused());
 motion.subscribe(refresh);document.addEventListener('visibilitychange',refresh);
-window.ThreadloomFX={surface,clearTitle,count,enabled,reflective};
+window.ThreadloomFX={surface,clearTitle,count,enabled,reflective,tiltPhoto};
 refresh();
 window.dispatchEvent(new Event('threadloom-effects-ready'));
 

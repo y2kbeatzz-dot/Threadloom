@@ -188,6 +188,14 @@
     "ReflectiveCard.css": {
       "source": "src/content/Components/ReflectiveCard/ReflectiveCard.css",
       "sha256": "a9aad65535f27427be56813f6a9df5ded1dc8d88185ae78600ef89f114d54d49"
+    },
+    "TiltedCard.jsx": {
+      "source": "src/content/Components/TiltedCard/TiltedCard.jsx",
+      "sha256": "c6883584dcae9752f8f72c04eacdd4ab085048d8b4b27490ea2e61090ec9704d"
+    },
+    "TiltedCard.css": {
+      "source": "src/content/Components/TiltedCard/TiltedCard.css",
+      "sha256": "6214acb092fd97b67af30712ae7d53590bd65ee695c79867410dbed68a042904"
     }
   }
 }

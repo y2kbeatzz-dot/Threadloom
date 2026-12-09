@@ -168,7 +168,7 @@ async function openMediaCard(card,slot){
      hint.textContent=zoomed?'Reset zoom':'Zoom in';
      if(!zoomed)frame.scrollTo(0,0);
    };
-   trigger.append(player,hint);frame.append(trigger);slot.append(frame);window.ThreadloomFX?.tiltPhoto(trigger,player);
+   trigger.append(player,hint);frame.append(trigger);slot.append(frame);window.ThreadloomFX?.tiltPhoto?.(trigger,player);
  }else slot.append(player);
  if(spec.embed){
    const source=el('a','Open at '+spec.label);source.className='loom-open-source';source.href=draftMediaTools().boardMediaLink(card.media);

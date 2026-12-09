@@ -1,8 +1,8 @@
 {
   "title": "What’s new in Threadloom",
   "items": [
-    {"title":"Photo, music, and video cards","detail":"Open media right from a card. Zoom photos, play a direct MP3, or watch a video without leaving your board."},
-    {"title":"Share a media link","detail":"Follow the guide in the media picker to copy a public link. Files chosen on your device stay in your private draft."},
+    {"title":"Photo, music, and video cards","detail":"Open media right from a card. Preview or zoom photos, play a direct MP3, or watch a video without leaving your board."},
+    {"title":"Share a media link","detail":"Use the built-in guide to copy a public link for a photo, song, or video. Files chosen on your device stay in your private draft."},
     {"title":"Bring your profile with you","detail":"Add a profile image and export or import your profile to reuse it on another device."},
     {"title":"Updates beside Terms","detail":"See what changed when you return, or open Updates anytime."},
     {"title":"One pause switch","detail":"Pause effects stops the board animations, animated Dock, and navigation together."}
