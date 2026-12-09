@@ -21,3 +21,5 @@ button.accent{background:var(--active-accent);color:#11171a}.kicker{color:var(--
 #termsDialog h2{font-size:1.75rem;letter-spacing:-.04em}#termsDialog #enterSite{margin-top:1rem;width:100%;padding:.78rem 1rem}
 #termsDialog[open]{animation:loom-enter .24s ease-out both}@keyframes loom-enter{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.hero-title > [data-react-bits-heading]:not(:has(.gradient-text)),#termsDialog[open]{animation:none}}
+
+header{position:sticky;top:0;z-index:5}.nav-action,header nav a{display:inline-flex;align-items:center;text-decoration:none;padding:.55rem .7rem;background:var(--dim);color:var(--ink);border:1px solid var(--border);border-radius:.55rem}header nav a[aria-current=page]{color:#102117;background:var(--active-accent);border-color:transparent;font-weight:750}header nav{flex-wrap:wrap}#detail .gallery{margin-top:1rem}

@@ -14,7 +14,7 @@
   accepted=true;
   let saved=false;
   try{localStorage.setItem(localKey,version);saved=localStorage.getItem(localKey)===version;}catch{}
-  if(!saved){try{document.cookie=cookie+'='+version+'; Path=/Threadloom/; Max-Age=31536000; SameSite=Lax; Secure';saved=document.cookie.split(';').some(v=>v.trim()===cookie+'='+version);}catch{}}
+  try{document.cookie=cookie+'='+version+'; Path=/Threadloom; Max-Age=31536000; SameSite=Lax; Secure';saved=document.cookie.split(';').some(v=>v.trim()===cookie+'='+version)||saved;}catch{}
   if(!saved){const note=document.getElementById('notice');if(note)note.textContent='This browser blocks saved preferences. It may ask you to agree again after a reload.';}
   update();dialog.close();
  });

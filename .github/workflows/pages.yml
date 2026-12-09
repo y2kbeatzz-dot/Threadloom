@@ -29,7 +29,7 @@ jobs:
         run: |
           mkdir -p _site
           cp app.html _site/index.html
-          cp app.js config.js consent.js polish.css threadloom.svg _site/
+          cp app.js config.js consent.js navigation.js polish.css threadloom.svg _site/
           npm install --no-audit --no-fund
           npm run build:heading
           test -s _site/heading.js && test -s _site/heading.css
