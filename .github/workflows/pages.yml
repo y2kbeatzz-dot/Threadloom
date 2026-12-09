@@ -12,11 +12,8 @@ concurrency:
   group: threadloom-pages
   cancel-in-progress: true
 jobs:
-  pages:
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -41,5 +38,32 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
+          name: pages-${{ github.run_id }}-${{ github.run_attempt }}
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Wait for GitHub to index the Pages artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_NAME: pages-${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          for attempt in {1..12}; do
+            if gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=$ARTIFACT_NAME" --jq '.total_count' | grep -qx 1; then
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "GitHub did not index this deployment's artifact in time." >&2
+          exit 1
       - id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: pages-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Verify the live editor and gallery status
+        run: |
+          curl -fsS --max-time 15 "https://y2kbeatzz-dot.github.io/Threadloom/?build=$GITHUB_SHA" | grep -q 'id="galleryTab"'
+          curl -fsS --max-time 15 'https://threadloom-gallery.crystal999bots.workers.dev/health' | jq -e '.ok == true and .publishing == true'
