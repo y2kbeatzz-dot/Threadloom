@@ -18,3 +18,6 @@ The heading uses [React Bits Gradient Text](https://www.reactbits.dev/text-anima
 
 ## Optional community gallery setup
 [Deploy the data service to Cloudflare](https://deploy.workers.cloudflare.com/?url=https%3A%2F%2Fgithub.com%2Fy2kbeatzz-dot%2FThreadloom). The website remains on GitHub Pages. The Worker deploy script provisions D1 and creates the board/comment tables. No moderator password or other configured secret is required. Verify the Worker before setting its origin in config.js. Removal keys are generated per submission, kept locally by the author, and stored only as hashes in the database. Authors can export private recovery copies from My Boards. A display name is required for every board and comment; it does not establish a verified identity.
+
+## Moderation and launch
+The public site remains paused. The Worker defaults to PUBLIC_OPEN=false. Its report queue and moderator setup require an owner-only MODERATOR_KEY (at least 32 random characters); this key is not needed for visitors. Add individual revocable moderator keys from the moderator dashboard rather than sharing the owner key. Do not set PUBLIC_OPEN=true until reporting, queue access, removals, and revocation work and the owner authorizes reopening.

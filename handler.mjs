@@ -47,10 +47,10 @@ async function read(req){
 export function createHandler(){return {async fetch(req,env,ctx){
  const path=new URL(req.url).pathname;const method=req.method;
  if(method==='OPTIONS'&&path.startsWith('/api/'))return new Response(null,{status:204,headers});
- if(path==='/health'&&method==='GET')return json({ok:true,publishing:!!env.DB});
+ if(path==='/health'&&method==='GET')return json({ok:true,publishing:!!env.DB&&env.PUBLIC_OPEN===\'true\'&&!!env.MODERATOR_KEY});
 
  if(!path.startsWith('/api/'))return deny();
- if(env.PUBLIC_OPEN!=='true')return json({error:'Threadloom is paused.'},503);
+ if(!path.startsWith('/api/owner/')&&(env.PUBLIC_OPEN!=='true'||!env.MODERATOR_KEY||env.MODERATOR_KEY.length<32))return json({error:'Threadloom is paused.'},503);
  if(!env.DB)return json({error:'The gallery is not connected yet. You can still save drafts and export boards.'},503);
  const db=env.DB;const now=Date.now();
  try{
@@ -93,6 +93,68 @@ export function createHandler(){return {async fetch(req,env,ctx){
    ctx?.waitUntil?.(db.prepare("DELETE FROM limits WHERE expires < ?").bind(now).run().catch(()=>{}));
    return json({id,body,author,created:now,removeKey},201);
   }return deny();
+ }
+ if(path==='/api/report'&&method==='POST'){
+  let r;try{r=await read(req);}catch(e){return json({error:e.message},400);}
+  const kind=r?.kind,target=r?.id,reason=r?.reason;
+  if(!['board','comment'].includes(kind)||!UUID.test(target||'')||!['private-information','harassment','threat','illegal','spam','other'].includes(reason))return json({error:'Choose a reason for this report.'},400);
+  const item=kind==='board'
+   ?await db.prepare("SELECT id FROM boards WHERE id=? AND status='approved'").bind(target).first()
+   :await db.prepare("SELECT comments.id FROM comments JOIN boards ON boards.id=comments.board_id WHERE comments.id=? AND boards.status='approved'").bind(target).first();
+  if(!item)return deny();
+  const day=Math.floor(now/86400000),ip=req.headers.get('cf-connecting-ip')||'unknown',secret=await rateSecret(db);
+  const fp=await digest(secret+'|report|'+day+'|'+ip),bucket=await digest(secret+'|report-rate|'+day+'|'+ip);
+  const budget=await db.prepare("INSERT INTO limits VALUES(?,1,?) ON CONFLICT(bucket) DO UPDATE SET uses=uses+1 WHERE uses < 12 RETURNING uses").bind(bucket,(day+1)*86400000).first();
+  if(!budget)return json({error:'Daily report limit reached.'},429);
+  await db.prepare("INSERT OR IGNORE INTO reports VALUES(?,?,?,?,?,'open',?)").bind(crypto.randomUUID(),kind,target,reason,fp,now).run();
+  return json({ok:true},201);
+ }
+ if(path.startsWith('/api/owner/')){
+  const secret=env.MODERATOR_KEY, raw=req.headers.get('authorization')||'';
+  if(!secret||secret.length<32||!raw.startsWith('Bearer ')||raw.length>256)return deny();
+  const hash=await digest(raw.slice(7)),master=await digest(secret);
+  let match=0;for(let i=0;i<master.length;i++)match|=hash.charCodeAt(i)^master.charCodeAt(i);
+  const isOwner=match===0;
+  const staff=isOwner?{id:'owner'}:await db.prepare("SELECT id FROM staff WHERE digest=? AND active=1").bind(hash).first();
+  if(!staff)return deny();
+  if(path==='/api/owner/queue'&&method==='GET'){
+   const {results}=await db.prepare("SELECT r.id,r.kind,r.reason,r.target,r.created,CASE WHEN r.kind='board' THEN b.body ELSE c.body END AS content FROM reports r LEFT JOIN boards b ON r.kind='board' AND b.id=r.target AND b.status='approved' LEFT JOIN comments c ON r.kind='comment' AND c.id=r.target WHERE r.state='open' ORDER BY r.created DESC LIMIT 75").all();
+   const items=results.map(({content,...row})=>{if(row.kind!=='board'||!content)return {...row,excerpt:content?.slice(0,400)||''};let x;try{x=JSON.parse(content);}catch{}return {...row,excerpt:x?[x.title,...(x.cards||[]).slice(0,50).map(c=>c.title+'\n'+c.body)].join('\n\n').slice(0,41000):''};});
+   return json({reports:items,owner:isOwner,paused:env.PUBLIC_OPEN!=='true'});
+  }
+  if(path==='/api/owner/staff'&&method==='GET'&&isOwner){
+   const {results}=await db.prepare("SELECT id,name,active,created FROM staff ORDER BY created DESC LIMIT 50").all();return json({staff:results});
+  }
+  if(method!=='POST')return deny();
+  let r;try{r=await read(req);}catch(err){return json({error:err.message},400);}
+  const log=(action,target)=>db.prepare("INSERT INTO actions VALUES(?,?,?,?,?)").bind(crypto.randomUUID(),staff.id,action,target,now);
+  if(path==='/api/owner/staff'&&isOwner){
+   const name=text(r?.name,40);
+   if(r?.action==='create'&&name&&!badText(name)){
+    const id=crypto.randomUUID(),key=token();
+    const [created]=await db.batch([db.prepare("INSERT INTO staff SELECT ?,?,?,1,? WHERE (SELECT count(*) FROM staff WHERE active=1)<20").bind(id,name,await digest(key),now),log('staff_invite',id)]);
+    if(!created.meta.changes)return json({error:'Moderator limit reached.'},429);
+    return json({id,key},201);
+   }
+   if(r?.action==='revoke'&&UUID.test(r.id||'')){await db.batch([db.prepare("UPDATE staff SET active=0 WHERE id=?").bind(r.id),log('staff_revoke',r.id)]);return json({ok:true});}
+   return json({error:'Enter a moderator name or choose a key to revoke.'},400);
+  }
+  if(path==='/api/owner/resolve'){
+   if(!UUID.test(r?.id||'')||!['remove','dismiss'].includes(r?.action))return deny();
+   const report=await db.prepare("SELECT kind,target FROM reports WHERE id=? AND state='open'").bind(r.id).first();
+   if(!report)return deny();
+   if(r.action==='dismiss'){await db.batch([db.prepare("UPDATE reports SET state='dismissed' WHERE id=? AND state='open'").bind(r.id),log('dismiss',report.target)]);return json({ok:true});}
+   const target=report.target;
+   const drop=report.kind==='board'?[
+    db.prepare("DELETE FROM ownership WHERE id IN (SELECT id FROM comments WHERE board_id=?)").bind(target),
+    db.prepare("UPDATE reports SET state='removed' WHERE kind='comment' AND target IN (SELECT id FROM comments WHERE board_id=?) AND state='open'").bind(target),
+    db.prepare("DELETE FROM comments WHERE board_id=?").bind(target),
+    db.prepare("UPDATE boards SET status='rejected',title='',body='{}' WHERE id=?").bind(target)
+   ]:[db.prepare("DELETE FROM comments WHERE id=?").bind(target)];
+   await db.batch([...drop,db.prepare("DELETE FROM ownership WHERE id=?").bind(target),db.prepare("UPDATE reports SET state='removed' WHERE kind=? AND target=? AND state='open'").bind(report.kind,target),log('remove',target)]);
+   return json({ok:true});
+  }
+  return deny();
  }
  if(path==='/api/remove-own'&&method==='POST'){
   let r;try{r=await read(req);}catch(e){return json({error:e.message},400);}
