@@ -36,7 +36,7 @@ try{
  await page.locator('#threadloomReleaseCard').waitFor();
  await page.locator('#threadloomReleaseCard button').click();
  async function add(title,kind,source,file){
-   await page.locator('#add').click();
+   await page.getByRole('button',{name:'Add card',exact:true}).click();
    await page.locator('#cardTitle').fill(title);
    await page.locator('#cardMediaType').selectOption(kind);
    await page.locator('#mediaLinkGuide summary').click();
