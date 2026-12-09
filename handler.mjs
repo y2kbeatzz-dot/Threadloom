@@ -1,3 +1,10 @@
+const WARNING_TYPES=new Set(['none','language','violence','sensitive','other']);
+export function contentWarning(w){
+ if(!w||!WARNING_TYPES.has(w.type))throw Error('Select a content warning or choose None needed.');
+ const note=w.type==='none'?'':text(w.note,160);
+ if(note===null||w.type==='other'&&!note||note&&badText(note))throw Error('Use a brief content note without identifying information.');
+ return {type:w.type,note};
+}
 const CATEGORIES=new Set(['Research','Planning','Creative','Learning']);
 const UUID=/^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i;
 const text=(x,max)=>typeof x==='string'&&x.trim().length<=max?x.trim():null;
@@ -28,11 +35,11 @@ export function createHandler(html,js){return {async fetch(req,env,ctx){
  if(!env.DB)return json({error:'The gallery is not connected yet. You can still save drafts and export boards.'},503);
  const db=env.DB;const now=Date.now();
  try{
- if(path==='/api/gallery'&&method==='GET'){const {results}=await db.prepare("SELECT id,title,category FROM boards WHERE status='approved' ORDER BY created DESC LIMIT 60").all();return json({boards:results});}
- if(path.startsWith('/api/board/')&&method==='GET'){const id=path.slice(11);if(!UUID.test(id))return deny();const row=await db.prepare("SELECT body FROM boards WHERE id=? AND status='approved'").bind(id).first();return row?json({board:JSON.parse(row.body)}):deny();}
+ if(path==='/api/gallery'&&method==='GET'){const {results}=await db.prepare("SELECT id,title,category,json_extract(body,'$.warning') AS warning_json FROM boards WHERE status='approved' ORDER BY created DESC LIMIT 60").all();return json({boards:results.map(({warning_json,...r})=>{const warning=warning_json?JSON.parse(warning_json):null;return {...r,title:warning?.type&&warning.type!=='none'?'Board with a content warning':r.title,warning};})});}
+ if(path.startsWith('/api/board/')&&method==='GET'){const id=path.slice(11);if(!UUID.test(id))return deny();const row=await db.prepare("SELECT body FROM boards WHERE id=? AND status='approved'").bind(id).first();if(!row)return deny();const board=JSON.parse(row.body);if(board.warning?.type&&board.warning.type!=='none'&&req.headers.get('x-threadloom-acknowledgement')!=='view-v1')return json({error:'Confirm the content warning first.',warning:board.warning},428);return json({board});}
  if(path==='/api/submit'&&method==='POST'){
   if(!env.MODERATOR_EMAIL||!env.RATE_KEY)return json({error:'Submissions are not open yet.'},503);
-  let form,board;try{form=await read(req);if(form?.consent!==true||!CATEGORIES.has(form?.category)||form.website)throw Error('Choose a category and confirm that you can share this board.');board=sanitizedBoard(form.board);}catch(e){return json({error:e.message},400);}
+  let form,board;try{form=await read(req);if(form?.consent!==true||form.terms!=='2026-12-v1'||!CATEGORIES.has(form?.category)||form.website)throw Error('Choose a category and confirm that you can share this board.');board=sanitizedBoard(form.board);board.warning=contentWarning(form.warning);}catch(e){return json({error:e.message},400);}
   const day=Math.floor(now/86400000);const ip=req.headers.get('cf-connecting-ip')||'unknown';
   const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(env.RATE_KEY+'|'+day+'|'+ip));
   const bucket=Array.from(new Uint8Array(h),x=>x.toString(16).padStart(2,'0')).join('');

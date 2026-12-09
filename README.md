@@ -1,8 +1,8 @@
 # Threadloom
 A lightweight, zoomable board editor with dated cards, curved arrows, local autosave, and JSON import/export, per-board palettes, and import of Obsidian Canvas text cards and arrows. The included example is fictional. No individual case files, evidence, private links, or credentials are bundled.
 
-## GitHub Pages
-Visitors use the website without installing anything. The Pages workflow copies static files with no npm step. The gallery API is a separate component and stays disconnected until a backend is configured.
+## Terms and content warnings
+A versioned browser acknowledgement is required. Submitters choose a board warning (or explicitly none). Flagged board contents are withheld until a viewer acknowledges the warning. Warnings do not make prohibited submissions acceptable.
 
 ## Gallery
 Anonymous visitors can work on drafts and submit a **copy** with explicit consent. Submissions are text-only and go into a private queue. The server filters common personal identifiers and links but rules cannot catch every case. Keep the human review queue enabled; never auto-publish. Moderators can approve, reject, and remove entries. Public browsing only returns approved boards. The gallery includes category filtering.
