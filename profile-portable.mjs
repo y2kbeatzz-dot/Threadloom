@@ -101,31 +101,68 @@ export function validateAvatar(dataUrl) {
   return dataUrl;
 }
 
-export async function prepareAvatar(file) {
-  if (!file || !/^image\/(?:jpeg|png|webp|gif|avif)$/.test(file.type) || !file.size || file.size > 10 * 1024 * 1024)
-    throw new Error('Choose a JPG, PNG, WebP, GIF, or AVIF image under 10 MB.');
-  const image = await createImageBitmap(file).catch(() => { throw new Error('This image could not be opened. Try a JPG or PNG.'); });
+const imageError = 'Choose a JPG, PNG, GIF or WebP image under 10 MB.';
+const pictureType = async file => {
+  const bytes = new Uint8Array(await file.slice(0,48).arrayBuffer());
+  const wordAt = (offset, value) => [...value].every((c,i) => bytes[offset+i]===c.charCodeAt(0));
+  if(bytes[0]===255&&bytes[1]===216&&bytes[2]===255)return 'image/jpeg';
+  if(bytes[0]===137&&wordAt(1,'PNG\r\n\x1a\n'))return 'image/png';
+  if(wordAt(0,'GIF87a')||wordAt(0,'GIF89a'))return 'image/gif';
+  if(wordAt(0,'RIFF')&&wordAt(8,'WEBP'))return 'image/webp';
+  if(wordAt(4,'ftyp')&&(wordAt(8,'avif')||wordAt(8,'avis')))return 'image/avif';
+  throw new Error(imageError);
+};
+async function readPicture(file){
+  if(typeof createImageBitmap==='function'){
+    try{const bitmap=await createImageBitmap(file);return {image:bitmap,width:bitmap.width,height:bitmap.height,close:()=>bitmap.close()};}catch{}
+  }
+  const url=URL.createObjectURL(file);
+  try{
+    const img=new Image();
+    await new Promise((resolve,reject)=>{
+      img.onload=resolve;
+      img.onerror=()=>reject(new Error('This image could not be opened. Try another copy.'));
+      img.src=url;
+    });
+    return {image:img,width:img.naturalWidth,height:img.naturalHeight,close:()=>URL.revokeObjectURL(url)};
+  }catch(e){URL.revokeObjectURL(url);throw e;}
+}
+export async function prepareAvatar(file, baselineEncode) {
+  if (!file?.size || file.size > 10 * 1024 * 1024) throw new Error(imageError);
+  const mime=await pictureType(file);
+  const picture=await readPicture(file.slice(0,file.size,mime));
+  const {image,width,height}=picture;
   try {
-    if (!image.width || !image.height || image.width * image.height > 32000000) throw new Error('This image is too large. Try a smaller copy.');
+    if (!width || !height || width * height > 32000000) throw new Error('This image is too large. Try a smaller copy.');
     const canvas = document.createElement('canvas');
-    const ctx = canvas.getContext('2d', {alpha: false});
+    const ctx = canvas.getContext('2d', {alpha: false,willReadFrequently:true});
     if (!ctx) throw new Error('This browser could not resize the picture.');
-    const crop = Math.min(image.width, image.height);
+    const crop = Math.min(width,height);
     for (const edge of [AVATAR_EDGE, 96]) {
       canvas.width = canvas.height = edge;
       ctx.fillStyle = '#15121b';
       ctx.fillRect(0,0,edge,edge);
-      ctx.drawImage(image,(image.width-crop)/2,(image.height-crop)/2,crop,crop,0,0,edge,edge);
-      for (const quality of [0.84,0.72,0.55,0.38]) {
-        const jpeg = canvas.toDataURL('image/jpeg', quality);
-        if (!jpeg.startsWith(PREFIX)) throw new Error(INVALID);
-        const stripped = inspectJpeg(atob(jpeg.slice(PREFIX.length)), true);
-        if (stripped.length <= MAX_AVATAR_BYTES) return validateAvatar(PREFIX + btoa(stripped));
+      ctx.drawImage(image,(width-crop)/2,(height-crop)/2,crop,crop,0,0,edge,edge);
+      for (const quality of [84,72,55,38]) {
+        try{
+          const jpeg = canvas.toDataURL('image/jpeg', quality/100);
+          if(jpeg.startsWith(PREFIX)){
+            const stripped = inspectJpeg(atob(jpeg.slice(PREFIX.length)), true);
+            if (stripped.length <= MAX_AVATAR_BYTES) return validateAvatar(PREFIX + btoa(stripped));
+          }
+        }catch{}
+        if(typeof baselineEncode==='function'){
+          try{
+            const raw = baselineEncode(ctx.getImageData(0,0,edge,edge),quality).data;
+            if(raw.length<=MAX_AVATAR_BYTES)
+              return validateAvatar(PREFIX+btoa(String.fromCharCode(...raw)));
+          }catch{}
+        }
       }
     }
-    throw new Error('Could not shrink this picture. Try a smaller copy.');
+    throw new Error('This image opened, but Threadloom could not save it as a profile picture. Try a smaller copy.');
   } finally {
-    image.close();
+    picture.close();
   }
 }
 

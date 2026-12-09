@@ -67,6 +67,19 @@ try{
  await page.getByRole('button',{name:'Open audio: Local MP3'}).click();
  await page.waitForFunction(()=>document.querySelector('#mediaDialogSlot audio')?.duration>0);
  assert.match(await page.locator('#mediaDialogSlot audio').getAttribute('src'),/^blob:/);
+ await page.locator('#closeBoardMedia').click();
+ await page.locator('#collectionTab').click();
+ await page.locator('#postingProfile').click();
+ await page.locator('#profileName').fill('PictureCheck');
+ // Exercise the fallback when the browser cannot bitmap-decode or emit a usable JPEG.
+ await page.evaluate(()=>{window.createImageBitmap=undefined;HTMLCanvasElement.prototype.toDataURL=()=> 'data:image/png;base64,';});
+ await page.locator('#avatarFile').setInputFiles({name:'avatar.png',mimeType:'application/octet-stream',buffer:png});
+ await page.waitForFunction(()=>document.querySelector('#profileNote')?.textContent.startsWith('Picture ready.'));
+ assert.match(await page.locator('#profileAvatarPreview').getAttribute('src'),/^data:image\/jpeg;base64,/);
+ await page.locator('#profileSave').click();
+ await page.locator('#postingProfile').click();
+ assert.equal(await page.locator('#profileName').inputValue(),'PictureCheck');
+ assert.equal(await page.locator('#profileAvatarPreview').isVisible(),true);
  assert.deepEqual(failures,[]);
  console.log('Verified Updates after Terms, dismiss and reopen, media guide, photo zoom, Neutral player, direct MP3, and local MP3 after reload.');
 }finally{await browser?.close();server.close();}
