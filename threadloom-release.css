@@ -1,0 +1,57 @@
+#threadloomWhatsNew[hidden],
+.loom-release-card[hidden] {
+  display: none !important;
+}
+
+#threadloomWhatsNew {
+  flex: none;
+  font-size: .82rem;
+  white-space: nowrap;
+}
+
+.loom-release-card {
+  box-sizing: border-box;
+  border: 1px solid var(--line, #3f4b68);
+  border-inline-start: 4px solid var(--accent, #9ab2ff);
+  border-radius: 1rem;
+  background: var(--panel, #182036);
+  color: var(--ink, #f2f4fa);
+  margin-block: 0 1rem;
+  padding: clamp(.85rem, 2vw, 1.25rem);
+  overflow-wrap: anywhere;
+}
+
+.loom-release-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: .6rem 1rem;
+  flex-wrap: wrap;
+}
+
+.loom-release-heading h2 {
+  font-size: clamp(1.15rem, 2vw, 1.45rem);
+  margin: 0;
+}
+
+.loom-release-heading h2:focus-visible,
+.loom-release-dismiss:focus-visible,
+#threadloomWhatsNew:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+}
+
+.loom-release-list {
+  list-style: disc;
+  margin: .75rem 0 0;
+  padding-inline-start: 1.4rem;
+}
+
+.loom-release-list li + li {
+  margin-top: .45rem;
+}
+
+.loom-release-list span {
+  display: block;
+  margin-block-start: .1rem;
+}

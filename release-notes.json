@@ -1,0 +1,18 @@
+{
+  "title": "What’s new in Threadloom",
+  "items": [
+    {
+      "title": "Play media on a board",
+      "detail": "Add supported links for photos, video, and music. Media opens when you choose it."
+    },
+    {
+      "title": "Bring your profile with you",
+      "detail": "Upload a profile image, then export or import your profile to reuse it on another device."
+    },
+    {
+      "title": "One pause switch",
+      "detail": "Pause effects stops the board animations, animated Dock, and navigation together."
+    }
+  ]
+}
+

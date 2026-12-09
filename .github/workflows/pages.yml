@@ -1,7 +1,7 @@
 name: Publish Threadloom to GitHub Pages
 on:
   push:
-    branches: [main, effects-community-preview]
+    branches: [main, effects-community-preview, board-media-preview]
   workflow_dispatch:
 permissions:
   contents: read
@@ -16,6 +16,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -26,15 +28,21 @@ jobs:
         run: |
           node --experimental-sqlite moderation-regression.mjs
           node threadloom-ui-regression.mjs
+          node profile-portable-regression.mjs
+          node media-links-regression.mjs
       - name: Build public site only
         run: |
           mkdir -p _site
           npm install --no-audit --no-fund
           npm run build:heading
           npm run build:effects
+          npm run build:board-tools
+          npm run build:neutral-video
+          npm run build:media-waveform
           cp app.html _site/index.html
+          node build-release-notice.mjs
           cp maintenance.html _site/404.html
-          cp app.js config.js navigation.js consent.js polish.css threadloom.svg board-effects.css _site/
+          cp app.js config.js navigation.js consent.js polish.css threadloom.svg board-effects.css threadloom-release.js threadloom-release.css _site/
           cp vendor/react-bits/effects/LICENSE.md _site/react-bits-license.md
           test -f _site/heading.css
           test -f _site/effects.css
@@ -75,4 +83,5 @@ jobs:
           curl -fsS --max-time 15 "https://y2kbeatzz-dot.github.io/Threadloom/?build=$GITHUB_SHA" | grep -q 'id="galleryTab"'
           curl -fsS --max-time 15 'https://threadloom-gallery.crystal999bots.workers.dev/health' | jq -e '.ok == true and .publishing == true'
           curl -fsS --max-time 15 'https://threadloom-gallery.crystal999bots.workers.dev/api/reposts' | jq -e '.reposts | type == "array"'
+
 

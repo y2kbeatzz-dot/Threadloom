@@ -7,11 +7,10 @@ import GlassSurface from './vendor/react-bits/effects/GlassSurface.jsx';
 import SpecularButton from './vendor/react-bits/effects/SpecularButton.jsx';
 import ClickSpark from './vendor/react-bits/effects/ClickSpark.jsx';
 import './threadloom-chrome.css';
+import { motion } from './motion-preference.mjs';
 
 const byId=id=>document.getElementById(id);
-const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
-const subscribeMotion=fn=>{reduced.addEventListener('change',fn);return()=>reduced.removeEventListener('change',fn);};
-const useCalm=()=>useSyncExternalStore(subscribeMotion,()=>reduced.matches);
+const useCalm=()=>useSyncExternalStore(motion.subscribe,motion.isPaused);
 const navEntries=[
  {label:'Editor',href:'#editor',route:'editor'},
  {label:'My Boards',href:'#my-boards',route:'collection'},
@@ -42,19 +41,22 @@ function Navigation({nav,calm}) {
  return <GooeyNav items={navEntries} activeIndex={Math.max(0,navEntries.findIndex(x=>x.route===(route==='detail'?'public':route)))} theme="dark" size="sm" frame particleCount={calm?0:15} spread={56} animationTime={600} timeVariance={300} gooeyness={0.5} wobble={0.5} hoverEffect={!calm} />;
 }
 
+function StaticDock(){
+ return <div className="tl-dock-static" role="toolbar" aria-label="Dock">{dockEntries.map(item=><button type="button" key={item.label} title={item.label} aria-label={item.label} onClick={item.onClick}>{item.icon}</button>)}</div>;
+}
 function Chrome(){
  const calm=useCalm();
  const sparks=useRef(null);
  useEffect(()=>{burst=sparks;return()=>{if(burst===sparks)burst=null;};},[]);
  const nav=byId('fxNav'), dock=byId('fxDock');
  return <>
-  {nav&&window.ThreadloomNav&&createPortal(<Navigation nav={nav} calm={calm}/>,nav)}
-  {dock&&createPortal(<Dock items={dockEntries} baseItemSize={45} magnification={calm?45:63} panelHeight={54} bounce={!calm} theme="dark" />,dock)}
-  <div className="tl-spark-overlay" aria-hidden="true">
-    <ClickSpark ref={sparks} sparkColor="#fff" shape="line" sparkCount={8} sparkSize={14} sparkRadius={30} duration={500} disabled={calm}/>
-  </div>
+  {!calm&&nav&&window.ThreadloomNav&&createPortal(<Navigation nav={nav} calm={false}/>,nav)}
+  {dock&&createPortal(calm?<StaticDock/>:<Dock items={dockEntries} baseItemSize={45} magnification={63} panelHeight={54} bounce theme="dark" />,dock)}
+  {!calm&&<div className="tl-spark-overlay" aria-hidden="true">
+    <ClickSpark ref={sparks} sparkColor="#fff" shape="line" sparkCount={8} sparkSize={14} sparkRadius={30} duration={500}/>
+  </div>}
   {[...entries.values()].filter(x=>x.visible).map(({id,layer,glass,shine,hover})=>createPortal(<>
-    {glass&&<GlassSurface width="100%" height="100%" borderRadius={14} blur={8} refraction={false} backgroundOpacity={0.11} />}
+    {glass&&!calm&&<GlassSurface width="100%" height="100%" borderRadius={14} blur={8} refraction={false} backgroundOpacity={0.11} />}
     {shine&&hover&&!calm&&<SpecularButton className="tl-shine" tabIndex={-1} aria-hidden="true" size="lg" radius={14} tintOpacity={0.035} lineColor="#ffffff" baseColor="#b8c5bc" shineSize={10} shineFade={34} intensity={0.68} idleIntensity={0.19} glow={0.72} thickness={1.2} proximity={160} followMouse><span /></SpecularButton>}
   </>,layer,id))}
  </>;
@@ -101,7 +103,7 @@ function card(node,style){
  const layer=document.createElement('div');layer.className='tl-cardfx-layer';layer.setAttribute('aria-hidden','true');layer.inert=true;
  node.prepend(layer);
  e={id:++serial,style:selected,layer,glass:selected.includes('glass'),shine:selected.includes('shine'),visible:!cardObserver,hover:false};
- e.enter=ev=>{if(ev.pointerType==='touch'||!e.shine||reduced.matches)return;e.hover=true;render();};
+ e.enter=ev=>{if(ev.pointerType==='touch'||!e.shine||motion.isPaused())return;e.hover=true;render();};
  e.leave=()=>{if(!e.hover)return;e.hover=false;render();};
  node.addEventListener('pointerenter',e.enter);
  node.addEventListener('pointerleave',e.leave);
@@ -110,10 +112,11 @@ function card(node,style){
  render();
 }
 function spark(trigger){
- if(reduced.matches||!(trigger instanceof Element)||!trigger.isConnected)return;
+ if(motion.isPaused()||!(trigger instanceof Element)||!trigger.isConnected)return;
  const bounds=trigger.getBoundingClientRect();
  if(bounds.width===0||bounds.height===0)return;
  burst?.current?.spark(bounds.left+bounds.width/2,bounds.top+bounds.height/2);
 }
 window.ThreadloomChrome={mount,synchronize,card,spark};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
+

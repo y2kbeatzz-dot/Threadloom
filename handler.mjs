@@ -1,3 +1,5 @@
+import {validateAvatar} from './profile-portable.mjs';
+import {cleanBoardMedia} from './media-links.mjs';
 const WARNING_TYPES=new Set(['none','language','violence','sensitive','other']);
 export function contentWarning(w){
  if(!w||!WARNING_TYPES.has(w.type))throw Error('Select a content warning or choose None needed.');
@@ -20,11 +22,12 @@ export function postingProfile(value){
  const p=text(value.pronouns??'',32),bio=text(value.bio??'',180);
  if(p===null||p&&!/^[\p{L}\p{M} ./'’(),_–-]{1,32}$/u.test(p)||p&&badText(p))throw Error('Use up to 32 characters for pronouns, without links.');
  if(bio===null||bio&&badText(bio))throw Error('Use up to 180 characters for your bio, without links or contact details.');
- return {...(p?{pronouns:p}:{}),...(bio?{bio}:{})};
+ const avatar=value.avatar?validateAvatar(value.avatar):'';
+ return {...(p?{pronouns:p}:{}),...(bio?{bio}:{}),...(avatar?{avatar}:{})};
 }
 export function sanitizedBoard(b){
  if(!b||!text(b.title,80)||!Array.isArray(b.cards)||!Array.isArray(b.edges)||b.cards.length===0||b.cards.length>50||b.edges.length>140)throw Error('Give the board a title and use 1–50 text cards.');
- const ids=new Set(),cards=b.cards.map(c=>{if(!c||typeof c.id!=='string'||!/^[-\w]{1,60}$/.test(c.id)||ids.has(c.id)||!text(c.title,80)||text(c.date,40)===null||text(c.body,800)===null||!['x','y'].every(k=>Number.isFinite(c[k])&&Math.abs(c[k])<60000))throw Error('A card has an invalid field.');ids.add(c.id);return {id:c.id,title:text(c.title,80),date:text(c.date,40),body:text(c.body,800),x:Math.round(c.x),y:Math.round(c.y),...Object.fromEntries(['textFx','labelFx','noteFx'].filter(k=>BOARD_TEXT_EFFECT.has(c[k])&&c[k]!=='none').map(k=>[k,c[k]]))};});
+ const ids=new Set(),cards=b.cards.map(c=>{if(!c||typeof c.id!=='string'||!/^[-\w]{1,60}$/.test(c.id)||ids.has(c.id)||!text(c.title,80)||text(c.date,40)===null||text(c.body,800)===null||!['x','y'].every(k=>Number.isFinite(c[k])&&Math.abs(c[k])<60000))throw Error('A card has an invalid field.');ids.add(c.id);return {id:c.id,title:text(c.title,80),date:text(c.date,40),body:text(c.body,800),x:Math.round(c.x),y:Math.round(c.y),...Object.fromEntries(['textFx','labelFx','noteFx'].filter(k=>BOARD_TEXT_EFFECT.has(c[k])&&c[k]!=='none').map(k=>[k,c[k]])),...(c.media?{media:cleanBoardMedia(c.media)}:{})};});
  if(!b.edges.every(e=>Array.isArray(e)&&e.length===2&&e[0]!==e[1]&&e.every(id=>ids.has(id))))throw Error('The board contains an invalid connection.');
  if([b.title,...cards.flatMap(c=>[c.title,c.date,c.body])].some(badText))throw Error('Public boards cannot include links, contact details, or identifying claims about private people. Remove those details and try again.');
  const theme={};for(const k of ['canvas','card','accent','fxA','fxB'])if(typeof b.theme?.[k]==='string'&&/^#[0-9a-f]{6}$/i.test(b.theme[k]))theme[k]=b.theme[k];
@@ -186,4 +189,5 @@ export function createHandler(){return {async fetch(req,env,ctx){
  return deny();
  }catch{return json({error:'Storage is unavailable right now. Your local draft is unchanged.'},503);}
 }};}
+
 

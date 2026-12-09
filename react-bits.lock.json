@@ -180,6 +180,14 @@
     "LICENSE.md": {
       "source": "LICENSE.md",
       "sha256": "4bdd1fa59a6b7d5954bc3b213dbc34e455c635a94bbcecf9293553797d0fad02"
+    },
+    "ReflectiveCard.jsx": {
+      "source": "src/content/Components/ReflectiveCard/ReflectiveCard.jsx",
+      "sha256": "08b65537bd3a8c3a6f0a729430ece5e85e465f274bd9317c15717628da956cfe"
+    },
+    "ReflectiveCard.css": {
+      "source": "src/content/Components/ReflectiveCard/ReflectiveCard.css",
+      "sha256": "a9aad65535f27427be56813f6a9df5ded1dc8d88185ae78600ef89f114d54d49"
     }
   }
 }

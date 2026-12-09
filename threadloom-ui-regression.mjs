@@ -32,3 +32,20 @@ assert.equal(exportFileName('CON.json'),'Threadloom-CON.json');
 assert.equal(exportFileName('plan.json.json'),'plan.json');
 assert.notEqual(exportFileName('Pond'),exportFileName('Launch'));
 assert.match(js,/\$\('out'\)\.onclick=\(\)=>\{[^}]*showModal\(\)/);
+
+const {createMotionPreference}=await import('./motion-preference.mjs');
+const media=new EventTarget(),env=new EventTarget(),storage=new Map();
+media.matches=false;env.matchMedia=()=>media;
+env.localStorage={getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)};
+const pref=createMotionPreference(env);let changes=0;const off=pref.subscribe(()=>changes++);
+assert.equal(pref.isPaused(),false);pref.setPaused(true);
+assert.equal(pref.isPaused(),true);assert.equal(changes,1);
+assert.equal(createMotionPreference(env).isPaused(),true);
+pref.setPaused(false);media.matches=true;media.dispatchEvent(new Event('change'));
+assert.equal(pref.isPaused(),true);assert.equal(pref.isSystemPaused(),true);assert.equal(changes,3);
+media.matches=false;media.dispatchEvent(new Event('change'));assert.equal(pref.isPaused(),false);off();
+pref.setPaused(true);assert.equal(changes,4);
+const noStorage=new EventTarget();noStorage.matchMedia=()=>media;Object.defineProperty(noStorage,'localStorage',{get(){throw Error('storage unavailable');}});
+const noSave=createMotionPreference(noStorage);noSave.setPaused(true);assert.equal(noSave.isPaused(),true);
+console.log('Shared motion preference follows site pause, reload, system motion, and unavailable storage.');
+

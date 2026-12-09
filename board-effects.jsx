@@ -20,11 +20,10 @@ import WarpText from './vendor/react-bits/effects/WarpText.jsx';
 import TechText from './vendor/react-bits/effects/TechText.jsx';
 import CountUp from './vendor/react-bits/effects/CountUp.jsx';
 import './threadloom-chrome.jsx';
+import { motion } from './motion-preference.mjs';
+import ReflectiveCard from './vendor/react-bits/effects/ReflectiveCard.jsx';
 
-const mq = matchMedia('(prefers-reduced-motion: reduce)');
-let disabled=false;
-try{disabled=localStorage.getItem('threadloom-pause-fx')==='1';}catch{}
-const enabled=()=>!disabled&&!mq.matches&&!document.hidden;
+const enabled=()=>!motion.isPaused()&&!document.hidden;
 class SafeFx extends Component{
   state={failed:false};
   static getDerivedStateFromError(){return {failed:true};}
@@ -109,23 +108,39 @@ document.addEventListener('pointerover',e=>activateTitle(e.target.closest?.('.fx
 document.addEventListener('pointerout',e=>{if(titleTarget?.contains(e.target)&&!titleTarget.contains(e.relatedTarget)&&!titleTarget.matches(':focus-visible'))clearTitle();});
 document.addEventListener('focusin',e=>activateTitle(e.target.closest?.('.fx-text-target')));
 document.addEventListener('focusout',e=>{if(titleTarget?.contains(e.target)&&!titleTarget.contains(e.relatedTarget))clearTitle();});
-const counterRoots=new WeakMap();
+const counterRoots=new Map();
 function count(node,n){
   if(!node)return;
   const v=Math.max(0,Math.floor(Number(n)||0));
-  if(!enabled()){counterRoots.get(node)?.unmount();counterRoots.delete(node);node.textContent=v.toLocaleString();return;}
-  let r=counterRoots.get(node);
-  if(!r){r=createRoot(node);counterRoots.set(node,r);}
-  r.render(<SafeFx fallback={v.toLocaleString()}><CountUp from={0} to={v} mode="count" easing="easeOut" format="standard" separator="," direction="up" duration={1} trigger="view"/></SafeFx>);
+
+  if(!enabled()){counterRoots.get(node)?.root.unmount();counterRoots.delete(node);node.textContent=v.toLocaleString();return;}
+  for(const [el,entry] of counterRoots)if(!el.isConnected){entry.root.unmount();counterRoots.delete(el);}
+  let entry=counterRoots.get(node);
+  if(!entry){entry={root:createRoot(node),value:v};counterRoots.set(node,entry);}
+  entry.value=v;
+  entry.root.render(<SafeFx fallback={v.toLocaleString()}><CountUp from={0} to={v} mode="count" easing="easeOut" format="standard" separator="," direction="up" duration={1} trigger="view"/></SafeFx>);
 }
-function refresh(){
+let profileLayer=null,profileEffectRoot=null,profileEffectHost=null;
+function reflective(node){
+ profileLayer=node;
+ if(profileEffectRoot&&profileEffectHost===node&&motion.isPaused()===false)return;
+ if(profileEffectRoot){profileEffectRoot.unmount();profileEffectRoot=null;profileEffectHost=null;}
+ if(!node||motion.isPaused())return;
+ profileEffectHost=node;profileEffectRoot=createRoot(node);
+ profileEffectRoot.render(<SafeFx><ReflectiveCard width="100%" height="100%" radius={12} webcam={false} badge="" status="" idLabel="" idValue="" tint="#ffffff" metalness={1} roughness={0.36} blurStrength={6} shine={0.62} glare={0.32} tiltStrength={3} intro={false}><span aria-hidden="true"/></ReflectiveCard></SafeFx>);
+}
+function refresh(){reflective(profileLayer);
+  const paused=motion.isPaused();
+  document.documentElement.classList.toggle('fx-reduced',paused);
   clearTitle();surface(current,theme);
-  const b=document.getElementById('fxMotion');if(b){b.setAttribute('aria-pressed',String(disabled||mq.matches));b.textContent=disabled||mq.matches?'Effects paused':'Pause effects';b.disabled=mq.matches;}
-  document.documentElement.classList.toggle('fx-reduced',disabled||mq.matches);
+  if(paused)for(const [el,entry] of counterRoots){entry.root.unmount();el.textContent=entry.value.toLocaleString();counterRoots.delete(el);}
+  const b=document.getElementById('fxMotion');
+  if(b){b.setAttribute('aria-pressed',String(paused));b.textContent=paused?'Effects paused':'Pause effects';b.disabled=motion.isSystemPaused();}
 }
 const toggle=document.getElementById('fxMotion');
-if(toggle)toggle.onclick=()=>{disabled=!disabled;try{localStorage.setItem('threadloom-pause-fx',disabled?'1':'0');}catch{}refresh();};
-mq.addEventListener('change',refresh);document.addEventListener('visibilitychange',refresh);
-window.ThreadloomFX={surface,clearTitle,count,enabled};
+if(toggle)toggle.onclick=()=>motion.setPaused(!motion.isPaused());
+motion.subscribe(refresh);document.addEventListener('visibilitychange',refresh);
+window.ThreadloomFX={surface,clearTitle,count,enabled,reflective};
 refresh();
 window.dispatchEvent(new Event('threadloom-effects-ready'));
+

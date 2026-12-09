@@ -1,0 +1,20 @@
+import assert from 'node:assert/strict';
+import {parseBoardMedia,boardPlayer,cleanBoardMedia} from './media-links.mjs';
+const video=parseBoardMedia('video','https://youtu.be/dQw4w9WgXcQ?t=3');
+assert.deepEqual(video,{kind:'video',provider:'youtube',id:'dQw4w9WgXcQ'});
+assert.equal(boardPlayer(video).src,'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ');
+assert.equal(boardPlayer(parseBoardMedia('audio','https://soundcloud.com/musician/track-name')).label,'SoundCloud');
+assert.equal(boardPlayer(parseBoardMedia('audio','https://open.spotify.com/track/1234567890123456789012')).label,'Spotify');
+assert.equal(boardPlayer(parseBoardMedia('image','https://images.unsplash.com/photo-1234567890123')).label,'Unsplash');
+assert.equal(boardPlayer(parseBoardMedia('image','https://upload.wikimedia.org/wikipedia/commons/2/25/Pond.png')).label,'Wikimedia');
+for(const url of ['http://youtu.be/dQw4w9WgXcQ','https://youtube.com.example.org/watch?v=dQw4w9WgXcQ','https://user:pw@youtube.com/watch?v=dQw4w9WgXcQ','javascript:alert(1)','https://youtube.com/watch?v=dQw4w9WgXcQ#extra'])assert.throws(()=>parseBoardMedia('video',url));
+assert.throws(()=>cleanBoardMedia({kind:'video',provider:'youtube',id:'../dQw4w9WgXcQ'}));
+assert.throws(()=>parseBoardMedia('image','https://upload.wikimedia.org/wikipedia/commons/2/25/Pond.svg'));
+console.log('Media descriptors enforce supported providers, formats, and safe player URLs.');
+
+assert.deepEqual(parseBoardMedia('video','https://vimeo.com/123456789'),{kind:'video',provider:'vimeo',id:'123456789'});
+assert.equal(boardPlayer(parseBoardMedia('video','https://vimeo.com/123456789')).src,'https://player.vimeo.com/video/123456789');
+assert.equal(boardPlayer(parseBoardMedia('audio','https://res.cloudinary.com/demo/video/upload/track.mp3')).embed,false);
+assert.equal(boardPlayer(parseBoardMedia('video','https://res.cloudinary.com/demo/video/upload/clip.mp4')).embed,false);
+assert.equal(boardPlayer(parseBoardMedia('image','https://archive.org/download/demo/frame.png')).embed,false);
+for (const link of ['https://res.cloudinary.com/demo/image/upload/test.svg','https://archive.org/details/demo','https://res.cloudinary.com.example.org/demo/image/upload/test.jpg','https://res.cloudinary.com/demo/image/fetch/https://host.test/test.jpg']) assert.throws(()=>parseBoardMedia('image',link));

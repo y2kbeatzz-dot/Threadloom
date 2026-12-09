@@ -7,14 +7,21 @@
     "test": "node --test test.mjs",
     "build:heading": "esbuild heading.jsx --bundle --minify --define:process.env.NODE_ENV=\\\"production\\\" --outfile=_site/heading.js",
     "deploy": "wrangler deploy --config wrangler.jsonc && wrangler d1 execute threadloom-gallery --remote --file=schema.sql --config wrangler.jsonc",
-    "build:effects": "node fetch-react-bits.mjs && esbuild board-effects.jsx --bundle --jsx=automatic --minify --define:process.env.NODE_ENV=\\\"production\\\" --outfile=_site/effects.js"
+    "build:effects": "node fetch-react-bits.mjs && esbuild board-effects.jsx --bundle --jsx=automatic --minify --define:process.env.NODE_ENV=\\\"production\\\" --outfile=_site/effects.js",
+    "build:board-tools": "esbuild board-tools.mjs --bundle --minify --outfile=_site/board-tools.js",
+    "build:neutral-video": "esbuild neutral-video.mjs --bundle --format=esm --minify --outfile=_site/neutral-video.js",
+    "build:media-waveform": "esbuild media-waveform.mjs --bundle --format=esm --minify --outfile=_site/media-waveform.js"
   },
   "dependencies": {
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "ogl": "1.0.11",
     "gsap": "3.13.0",
-    "motion": "12.23.12"
+    "motion": "12.23.12",
+    "@hugeicons/react": "1.1.10",
+    "@hugeicons/core-free-icons": "4.3.3",
+    "@videojs/html": "10.5.0",
+    "wavesurfer.js": "7.11.1"
   },
   "devDependencies": {
     "esbuild": "0.25.12",
