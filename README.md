@@ -21,3 +21,5 @@ The heading uses [React Bits Gradient Text](https://www.reactbits.dev/text-anima
 
 ## Moderation and launch
 The public site remains paused. The Worker defaults to PUBLIC_OPEN=false. Its report queue and moderator setup require an owner-only MODERATOR_KEY (at least 32 random characters); this key is not needed for visitors. Add individual revocable moderator keys from the moderator dashboard rather than sharing the owner key. Do not set PUBLIC_OPEN=true until reporting, queue access, removals, and revocation work and the owner authorizes reopening.
+
+Before opening the gallery, run `node moderation-regression.mjs` with Node 22+ for local access-control and data-handling checks. This does not replace verifying the deployed Cloudflare service with synthetic data.

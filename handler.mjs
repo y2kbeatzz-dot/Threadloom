@@ -47,7 +47,7 @@ async function read(req){
 export function createHandler(){return {async fetch(req,env,ctx){
  const path=new URL(req.url).pathname;const method=req.method;
  if(method==='OPTIONS'&&path.startsWith('/api/'))return new Response(null,{status:204,headers});
- if(path==='/health'&&method==='GET')return json({ok:true,publishing:!!env.DB&&env.PUBLIC_OPEN===\'true\'&&!!env.MODERATOR_KEY});
+ if(path==='/health'&&method==='GET')return json({ok:true,publishing:!!env.DB&&env.PUBLIC_OPEN==='true'&&!!env.MODERATOR_KEY});
 
  if(!path.startsWith('/api/'))return deny();
  if(!path.startsWith('/api/owner/')&&(env.PUBLIC_OPEN!=='true'||!env.MODERATOR_KEY||env.MODERATOR_KEY.length<32))return json({error:'Threadloom is paused.'},503);
