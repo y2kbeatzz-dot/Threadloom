@@ -64,8 +64,8 @@ export function createHandler(){return {async fetch(req,env,ctx){
   const budget=await db.prepare("INSERT INTO limits VALUES(?,1,?) ON CONFLICT(bucket) DO UPDATE SET uses=uses+1 WHERE uses < 5 RETURNING uses").bind(bucket,expires).first();
   if(!budget)return json({error:'Daily submission limit reached. Your draft is still on this device.'},429);
   const id=crypto.randomUUID(),removeKey=token();const create=db.prepare("INSERT INTO boards SELECT ?,?,?,?,'approved',? WHERE (SELECT count(*) FROM boards WHERE status='approved' AND created>?) < 200") .bind(id,board.title,form.category,JSON.stringify(board),now,now-14*86400000);
-  const key=db.prepare("INSERT INTO ownership SELECT ?,'board',? WHERE EXISTS(SELECT 1 FROM boards WHERE id=?)").bind(id,await digest(removeKey),id);
-  const [res]=await db.batch([create,key]);
+  const ownershipWrite=db.prepare("INSERT INTO ownership SELECT ?,'board',? WHERE EXISTS(SELECT 1 FROM boards WHERE id=?)").bind(id,await digest(removeKey),id);
+  const [res]=await db.batch([create,ownershipWrite]);
   if(!res.meta.changes)return json({error:'The gallery has reached its posting limit. Save your draft and try later.'},429);
   ctx?.waitUntil?.(db.batch([db.prepare("DELETE FROM limits WHERE expires < ?").bind(now),db.prepare("DELETE FROM boards WHERE status!='approved' AND created < ?").bind(now-14*86400000)]).catch(()=>{}));
   return json({id,status:'published',removeKey},201);
@@ -86,8 +86,8 @@ export function createHandler(){return {async fetch(req,env,ctx){
    if(!budget)return json({error:'Daily comment limit reached.'},429);
    const id=crypto.randomUUID(),removeKey=token();
    const create=db.prepare('INSERT INTO comments (id,board_id,body,created,author) SELECT ?,?,?,?,? WHERE (SELECT count(*) FROM comments WHERE board_id=?) < 300') .bind(id,parent,body,now,author,parent);
-   const key=db.prepare("INSERT INTO ownership SELECT ?,'comment',? WHERE EXISTS(SELECT 1 FROM comments WHERE id=?)").bind(id,await digest(removeKey),id);
-   const [saved]=await db.batch([create,key]);
+   const ownershipWrite=db.prepare("INSERT INTO ownership SELECT ?,'comment',? WHERE EXISTS(SELECT 1 FROM comments WHERE id=?)").bind(id,await digest(removeKey),id);
+   const [saved]=await db.batch([create,ownershipWrite]);
    if(!saved.meta.changes)return json({error:'This board has reached its comment limit.'},429);
    ctx?.waitUntil?.(db.prepare("DELETE FROM limits WHERE expires < ?").bind(now).run().catch(()=>{}));
    return json({id,body,author,created:now,removeKey},201);
