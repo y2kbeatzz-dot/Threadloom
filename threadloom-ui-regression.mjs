@@ -22,3 +22,13 @@ assert.deepEqual(postingProfile({pronouns:'she/her',bio:'I make small worlds.',r
 assert.deepEqual(postingProfile(undefined),{});
 assert.throws(()=>postingProfile({pronouns:'x'.repeat(33)}));
 assert.throws(()=>postingProfile({bio:'Email me at user@example.com'}));
+
+const src=js.slice(js.indexOf('function exportFileName('),js.indexOf('let pendingExport='));
+const exportFileName=Function(src+';return exportFileName;')();
+assert.equal(exportFileName('Welcome to Threadloom'),'Welcome to Threadloom.json');
+assert.equal(exportFileName('Plan: Pond/Bridge.json'),'Plan- Pond-Bridge.json');
+assert.equal(exportFileName('  . '),'Untitled-Threadloom-board.json');
+assert.equal(exportFileName('CON.json'),'Threadloom-CON.json');
+assert.equal(exportFileName('plan.json.json'),'plan.json');
+assert.notEqual(exportFileName('Pond'),exportFileName('Launch'));
+assert.match(js,/\$\('out'\)\.onclick=\(\)=>\{[^}]*showModal\(\)/);

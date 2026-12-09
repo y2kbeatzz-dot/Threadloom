@@ -85,7 +85,30 @@ view.addEventListener('wheel',e=>{e.preventDefault();const r=view.getBoundingCli
 view.onpointerdown=e=>{const n=e.target.closest('.node');if(e.button!==0||e.target.closest('button')||n&&link)return;const c=n&&board.cards.find(c=>c.id===n.dataset.id);drag={id:e.pointerId,c,n,sx:e.clientX,sy:e.clientY,ax:c?.x??x,ay:c?.y??y};view.setPointerCapture(e.pointerId);};
 view.onpointermove=e=>{if(e.pointerId!==drag?.id)return;const dx=e.clientX-drag.sx,dy=e.clientY-drag.sy;if(drag.c){drag.c.x=drag.ax+dx/z;drag.c.y=drag.ay+dy/z;drag.n.style.left=drag.c.x+'px';drag.n.style.top=drag.c.y+'px';wires();}else{x=drag.ax+dx;y=drag.ay+dy;transform();}};
 function end(e){if(e.pointerId===drag?.id){if(drag.c)save();drag=null;}}view.onpointerup=end;view.onpointercancel=end;
-$('out').onclick=()=>{const a=el('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(board,null,2)],{type:'application/json'}));a.download='Threadloom-board.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);};
+function exportFileName(input){
+ let name=String(input||'').normalize('NFKC').trim().replace(/(?:\.json)+$/i,'').replace(/[\u0000-\u001f\u007f<>:"/\\|?*]+/g,'-').replace(/^[.\s-]+|[.\s-]+$/gu,'').replace(/\s+/gu,' ');
+ name=Array.from(name).slice(0,54).join('').replace(/[.\s-]+$/gu,'')||'Untitled-Threadloom-board';
+ if(/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(name))name='Threadloom-'+name;
+ return name+'.json';
+}
+let pendingExport=null;
+$('out').onclick=()=>{
+ pendingExport=JSON.stringify(board,null,2);
+ $('exportName').value=exportFileName(board.title);
+ $('exportDialog').showModal();
+ $('exportName').select();
+};
+$('cancelExport').onclick=()=>$('exportDialog').close();
+$('exportDialog').addEventListener('close',()=>{pendingExport=null;});
+$('exportForm').onsubmit=e=>{
+ e.preventDefault();if(pendingExport===null)return;
+ const file=exportFileName($('exportName').value),a=el('a');
+ const url=URL.createObjectURL(new Blob([pendingExport],{type:'application/json'}));
+ a.href=url;a.download=file;
+ document.body.append(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),30000);
+ $('exportDialog').close();tell('Download requested: '+file);
+};
 $('in').onclick=()=>$('file').click();$('file').onchange=async e=>{try{const f=e.target.files[0];if(!f)return;if(f.size>110000)throw Error('Board file is too large.');const b=importCanvas(JSON.parse(await f.text()),f.name);if(confirm('Replace the current draft?')){board=b;currentID='';save();draw();fit();if(f.name.endsWith('.canvas'))tell('Imported text cards and their arrows. Images and embeds were not imported.');}}catch(err){tell(err.message);}finally{e.target.value='';}};
 const setPickers=p=>{$('canvasColor').value=p.canvas;$('cardColor').value=p.card;$('accentColor').value=p.accent;};
 const themeKeys={background:'fxBackground',cursor:'fxCursor',cardStyle:'fxCardStyle',titleFx:'fxTitleStyle',saturation:'fxSaturation'};
