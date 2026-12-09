@@ -18,47 +18,61 @@ export function sanitizedBoard(b){
  if(['grid','glow','drift','plain'].includes(b.theme?.effect))theme.effect=b.theme.effect;
  return {title:text(b.title,80),cards,edges:b.edges,...(Object.keys(theme).length?{theme}:{})};
 }
-const headers={'cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer','permissions-policy':'camera=(), microphone=(), geolocation=()','content-security-policy':"default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; object-src 'none'"};
+const FRONTEND='https://y2kbeatzz-dot.github.io';
+const headers={'cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer','access-control-allow-origin':FRONTEND,'access-control-allow-methods':'GET, POST, OPTIONS','access-control-allow-headers':'Content-Type, X-Threadloom-Acknowledgement, Authorization','content-security-policy':"default-src 'none'; frame-ancestors 'none'"};
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{...headers,'content-type':'application/json; charset=utf-8'}});
 const deny=()=>json({error:'Not found.'},404);
-function mod(req,env){return !!env.MODERATOR_EMAIL&&!!req.headers.get('oai-authenticated-user-id')&&req.headers.get('oai-authenticated-user-email')?.toLowerCase()===env.MODERATOR_EMAIL.toLowerCase();}
+async function operator(req,env){
+ if(!env.MODERATOR_KEY||env.MODERATOR_KEY.length<32)return false;
+ const token=req.headers.get('authorization')||'';
+ if(!token.startsWith('Bearer ')||token.length>512)return false;
+ const digest=s=>crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));
+ const [a,b]=await Promise.all([digest(token.slice(7)),digest(env.MODERATOR_KEY)]);let n=0;
+ const aa=new Uint8Array(a),bb=new Uint8Array(b);for(let i=0;i<aa.length;i++)n|=aa[i]^bb[i];return n===0;
+}
+function warningFor(board,warning){
+ const w=contentWarning(warning||{type:'none',note:''});
+ const general='This board was posted by a community member and has not been reviewed. It may contain strong language or sensitive themes.';
+ if(w.type!=='none')return {...w,note:general+(w.note?' '+w.note:'')};
+ const combined=board.cards.map(c=>c.title+' '+c.body).join(' ');
+ if(/\b(?:sexual assault|self.harm|suicide|abuse|violence|abuse survivor)\b/i.test(combined))return {type:'sensitive',note:general+' Automatic check: sensitive themes may be discussed.'};
+ return {type:'community',note:general};
+}
 async function read(req){
- if(req.headers.get('origin')!==new URL(req.url).origin||!req.headers.get('content-type')?.startsWith('application/json'))throw Error('Use the form on this website.');
+ if(req.headers.get('origin')!==FRONTEND||!req.headers.get('content-type')?.startsWith('application/json'))throw Error('Use the form on this website.');
  const bytes=await new Response(new ReadableStream({async start(controller){const reader=req.body?.getReader();if(!reader){controller.close();return;}let len=0;try{while(true){const {done,value}=await reader.read();if(done)break;len+=value.byteLength;if(len>65000){controller.error(Error('Board is too large.'));await reader.cancel();return;}controller.enqueue(value);}controller.close();}catch(err){controller.error(err);}}})).text();
  try{return JSON.parse(bytes);}catch{throw Error('Invalid board data.');}
 }
-export function createHandler(html,js){return {async fetch(req,env,ctx){
+export function createHandler(){return {async fetch(req,env,ctx){
  const path=new URL(req.url).pathname;const method=req.method;
- if(method==='GET'&&(path==='/'||path==='/app.js'))return new Response(path==='/'?html:js,{headers:{...headers,'content-type':path==='/'?'text/html; charset=utf-8':'application/javascript; charset=utf-8'}});
- if(path==='/health'&&method==='GET')return json({ok:true,publishing:!!env.DB&&!!env.MODERATOR_EMAIL&&!!env.RATE_KEY});
- if(path==='/api/viewer'&&method==='GET')return json({moderator:mod(req,env)});
+ if(method==='OPTIONS'&&path.startsWith('/api/'))return new Response(null,{status:204,headers});
+ if(path==='/health'&&method==='GET')return json({ok:true,publishing:!!env.DB&&!!env.MODERATOR_KEY&&!!env.RATE_KEY});
+
  if(!path.startsWith('/api/'))return deny();
  if(!env.DB)return json({error:'The gallery is not connected yet. You can still save drafts and export boards.'},503);
  const db=env.DB;const now=Date.now();
  try{
  if(path==='/api/gallery'&&method==='GET'){const {results}=await db.prepare("SELECT id,title,category,json_extract(body,'$.warning') AS warning_json FROM boards WHERE status='approved' ORDER BY created DESC LIMIT 60").all();return json({boards:results.map(({warning_json,...r})=>{const warning=warning_json?JSON.parse(warning_json):null;return {...r,title:warning?.type&&warning.type!=='none'?'Board with a content warning':r.title,warning};})});}
- if(path.startsWith('/api/board/')&&method==='GET'){const id=path.slice(11);if(!UUID.test(id))return deny();const row=await db.prepare("SELECT body FROM boards WHERE id=? AND status='approved'").bind(id).first();if(!row)return deny();const board=JSON.parse(row.body);if(board.warning?.type&&board.warning.type!=='none'&&req.headers.get('x-threadloom-acknowledgement')!=='view-v1')return json({error:'Confirm the content warning first.',warning:board.warning},428);return json({board});}
+ if(path.startsWith('/api/board/')&&method==='GET'){const id=path.slice(11);if(!UUID.test(id))return deny();const row=await db.prepare("SELECT body FROM boards WHERE id=? AND status='approved'").bind(id).first();if(!row)return deny();const board=JSON.parse(row.body);if(board.warning?.type&&req.headers.get('x-threadloom-acknowledgement')!=='view-v1')return json({error:'Confirm the content warning first.',warning:board.warning},428);return json({board});}
  if(path==='/api/submit'&&method==='POST'){
-  if(!env.MODERATOR_EMAIL||!env.RATE_KEY)return json({error:'Submissions are not open yet.'},503);
-  let form,board;try{form=await read(req);if(form?.consent!==true||form.terms!=='2026-12-v2'||!CATEGORIES.has(form?.category)||form.website)throw Error('Choose a category and confirm that you can share this board.');board=sanitizedBoard(form.board);board.warning=contentWarning(form.warning);}catch(e){return json({error:e.message},400);}
+  if(!env.MODERATOR_KEY||env.MODERATOR_KEY.length<32||!env.RATE_KEY||env.RATE_KEY.length<32)return json({error:'Submissions are not open yet.'},503);
+  let form,board;try{form=await read(req);if(form?.consent!==true||form.terms!=='2026-12-v2'||!CATEGORIES.has(form?.category)||form.website)throw Error('Choose a category and confirm that you can share this board.');board=sanitizedBoard(form.board);board.warning=warningFor(board,form.warning);}catch(e){return json({error:e.message},400);}
   const day=Math.floor(now/86400000);const ip=req.headers.get('cf-connecting-ip')||'unknown';
   const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(env.RATE_KEY+'|'+day+'|'+ip));
   const bucket=Array.from(new Uint8Array(h),x=>x.toString(16).padStart(2,'0')).join('');
   const expires=(day+1)*86400000;
   const budget=await db.prepare("INSERT INTO limits VALUES(?,1,?) ON CONFLICT(bucket) DO UPDATE SET uses=uses+1 WHERE uses < 5 RETURNING uses").bind(bucket,expires).first();
   if(!budget)return json({error:'Daily submission limit reached. Your draft is still on this device.'},429);
-  const id=crypto.randomUUID();const res=await db.prepare("INSERT INTO boards SELECT ?,?,?,?,'pending',? WHERE (SELECT count(*) FROM boards WHERE status='pending' AND created>?) < 200").bind(id,board.title,form.category,JSON.stringify(board),now,now-14*86400000).run();
-  if(!res.meta.changes)return json({error:'The review queue is full. Save your draft and try later.'},429);
+  const id=crypto.randomUUID();const res=await db.prepare("INSERT INTO boards SELECT ?,?,?,?,'approved',? WHERE (SELECT count(*) FROM boards WHERE status='approved' AND created>?) < 200").bind(id,board.title,form.category,JSON.stringify(board),now,now-14*86400000).run();
+  if(!res.meta.changes)return json({error:'The gallery has reached its posting limit. Save your draft and try later.'},429);
   ctx?.waitUntil?.(db.batch([db.prepare("DELETE FROM limits WHERE expires < ?").bind(now),db.prepare("DELETE FROM boards WHERE status!='approved' AND created < ?").bind(now-14*86400000)]).catch(()=>{}));
-  return json({id,status:'pending'},201);
+  return json({id,status:'published'},201);
  }
- if(path==='/api/review'&&(method==='GET'||method==='POST')){
-  if(!mod(req,env))return deny();
-  if(method==='GET'){const {results}=await db.prepare("SELECT id,title,category,status,body FROM boards WHERE status='approved' OR (status='pending' AND created>?) ORDER BY CASE status WHEN 'pending' THEN 0 ELSE 1 END, created DESC LIMIT 100").bind(now-14*86400000).all();return json({boards:results.map(({body,...row})=>({...row,board:JSON.parse(body)}))});}
-  let form;try{form=await read(req);}catch(e){return json({error:e.message},400);}
-  const next={approve:'approved',reject:'rejected',remove:'rejected'}[form?.action];
-  if(!next||!UUID.test(form?.id||''))return json({error:'Invalid review action.'},400);
-  const expected=form.action==='remove'?'approved':'pending';const result=await db.prepare("UPDATE boards SET status=? WHERE id=? AND status=?").bind(next,form.id,expected).run();
+ if(path==='/api/moderation/remove'&&method==='POST'){
+  if(!await operator(req,env))return deny();
+  let form;try{form=await req.json();}catch{return json({error:'Invalid request.'},400);}
+  if(!UUID.test(form?.id||''))return deny();
+  const result=await db.prepare("UPDATE boards SET status='rejected',body='{}',title='' WHERE id=? AND status='approved'").bind(form.id).run();
   return result.meta.changes?json({ok:true}):deny();
  }
  return deny();
