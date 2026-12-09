@@ -15,6 +15,7 @@ export function sanitizedBoard(b){
  if(!b.edges.every(e=>Array.isArray(e)&&e.length===2&&e[0]!==e[1]&&e.every(id=>ids.has(id))))throw Error('The board contains an invalid connection.');
  if([b.title,...cards.flatMap(c=>[c.title,c.date,c.body])].some(badText))throw Error('Public boards cannot include links, contact details, or identifying claims about private people. Remove those details and try again.');
  const theme={};for(const k of ['canvas','card','accent'])if(typeof b.theme?.[k]==='string'&&/^#[0-9a-f]{6}$/i.test(b.theme[k]))theme[k]=b.theme[k];
+ if(['grid','glow','drift','plain'].includes(b.theme?.effect))theme.effect=b.theme.effect;
  return {title:text(b.title,80),cards,edges:b.edges,...(Object.keys(theme).length?{theme}:{})};
 }
 const headers={'cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer','permissions-policy':'camera=(), microphone=(), geolocation=()','content-security-policy':"default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; object-src 'none'"};
@@ -39,7 +40,7 @@ export function createHandler(html,js){return {async fetch(req,env,ctx){
  if(path.startsWith('/api/board/')&&method==='GET'){const id=path.slice(11);if(!UUID.test(id))return deny();const row=await db.prepare("SELECT body FROM boards WHERE id=? AND status='approved'").bind(id).first();if(!row)return deny();const board=JSON.parse(row.body);if(board.warning?.type&&board.warning.type!=='none'&&req.headers.get('x-threadloom-acknowledgement')!=='view-v1')return json({error:'Confirm the content warning first.',warning:board.warning},428);return json({board});}
  if(path==='/api/submit'&&method==='POST'){
   if(!env.MODERATOR_EMAIL||!env.RATE_KEY)return json({error:'Submissions are not open yet.'},503);
-  let form,board;try{form=await read(req);if(form?.consent!==true||form.terms!=='2026-12-v1'||!CATEGORIES.has(form?.category)||form.website)throw Error('Choose a category and confirm that you can share this board.');board=sanitizedBoard(form.board);board.warning=contentWarning(form.warning);}catch(e){return json({error:e.message},400);}
+  let form,board;try{form=await read(req);if(form?.consent!==true||form.terms!=='2026-12-v2'||!CATEGORIES.has(form?.category)||form.website)throw Error('Choose a category and confirm that you can share this board.');board=sanitizedBoard(form.board);board.warning=contentWarning(form.warning);}catch(e){return json({error:e.message},400);}
   const day=Math.floor(now/86400000);const ip=req.headers.get('cf-connecting-ip')||'unknown';
   const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(env.RATE_KEY+'|'+day+'|'+ip));
   const bucket=Array.from(new Uint8Array(h),x=>x.toString(16).padStart(2,'0')).join('');
