@@ -13,3 +13,5 @@ Anonymous visitors can work on drafts and submit a **copy** with explicit consen
 For publishing, bind a D1 database as `DB` and apply the migrations. Set the moderator's email as `MODERATOR_EMAIL` and a strong random secret as `RATE_KEY`. Never commit these values. The moderator route requires authenticated identity headers set by **ChatGPT Sites**. Do not trust these headers in direct-to-Worker deployments; use a trusted authentication boundary that strips incoming identity headers, or leave publishing off. Visitors must never be able to send trusted identity headers themselves.
 
 Draft edits stay in the browser. Upload or embed of private videos is not part of the community gallery.
+
+The heading treatment is inspired by [React Bits Gradient Text](https://www.reactbits.dev/text-animations/gradient-text), with a lightweight CSS implementation and reduced-motion support.

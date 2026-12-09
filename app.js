@@ -22,7 +22,7 @@ let board;try{board=valid(JSON.parse(localStorage.getItem('loom-draft-v1'))||sta
 board.theme=palette(board.theme);
 let x=0,y=0,z=1,link=false,from='',edit='',drag=null;
 function tell(s){$('notice').textContent=s;}
-function save(){try{localStorage.setItem('loom-draft-v1',JSON.stringify(board));}catch{tell('Browser storage is off. Export a copy to keep your work.');}}
+function save(){try{localStorage.setItem('loom-draft-v1',JSON.stringify(board));localStorage.setItem('loom-current-board-v1',currentID);}catch{tell('Browser storage is off. Export a copy to keep your work.');}}
 function transform(){$('world').style.transform='translate('+x+'px,'+y+'px) scale('+z+')';}
 function wires(){
  $('paths').replaceChildren();
@@ -34,7 +34,7 @@ function wires(){
 }
 const activePalette=t=>Object.keys(PALETTES).find(k=>['canvas','card','accent'].every(v=>PALETTES[k][v]===t[v]))||'custom';
 function draw(){
- const t=board.theme;$('quickTheme').value=activePalette(t);view.dataset.effect=t.effect;view.style.setProperty('--canvas',t.canvas);view.style.setProperty('--card',t.card);view.style.setProperty('--mint',t.accent);$('arrow').firstElementChild.setAttribute('fill',t.accent);
+ const t=board.theme;$('quickTheme').value=activePalette(t);view.dataset.effect=t.effect;document.documentElement.dataset.palette=activePalette(t);document.documentElement.style.setProperty('--active-accent',t.accent);view.style.setProperty('--canvas',t.canvas);view.style.setProperty('--card',t.card);view.style.setProperty('--mint',t.accent);$('arrow').firstElementChild.setAttribute('fill',t.accent);
  $('boardTitle').value=board.title;$('nodes').replaceChildren();
  for(const c of board.cards){const n=el('article');n.className='node'+(c.id===from?' selected':'');n.dataset.id=c.id;n.style.left=c.x+'px';n.style.top=c.y+'px';n.tabIndex=0;const date=el('div',c.date||'Note');date.className='kicker';const b=el('button','Edit');b.onclick=()=>showCard(c);n.append(date,el('b',c.title),el('p',c.body),b);n.onclick=e=>{if(link&&e.target!==b)connect(c.id);};n.onkeydown=e=>{if(e.key==='Enter'&&e.target===n)link?connect(c.id):showCard(c);};$('nodes').append(n);}
  wires();transform();
@@ -63,11 +63,6 @@ for(const id of ['canvasColor','cardColor','accentColor'])$(id).oninput=()=>$('p
 $('themeForm').onsubmit=e=>{e.preventDefault();board.theme=palette({canvas:$('canvasColor').value,card:$('cardColor').value,accent:$('accentColor').value,effect:$('themeEffect').value});$('themeDialog').close();save();draw();};
 $('cancelTheme').onclick=()=>$('themeDialog').close();
 const TERMS_VERSION='2026-12-v2';
-let agreed=false;try{agreed=localStorage.getItem('loom-terms')===TERMS_VERSION;}catch{}
-function showTerms(){if(!$('termsDialog').open){$('termsForm').reset();$('enterSite').disabled=true;$('termsDialog').showModal();}}
-$('termsLink').onclick=showTerms;$('termsDialog').addEventListener('cancel',e=>{if(!agreed)e.preventDefault();});
-$('acceptTerms').onchange=e=>$('enterSite').disabled=!e.target.checked;
-$('termsForm').onsubmit=e=>{e.preventDefault();if(!$('acceptTerms').checked)return;agreed=true;try{localStorage.setItem('loom-terms',TERMS_VERSION);}catch{}$('termsDialog').close();};
 const labels={language:'Strong language',violence:'Discussion of violence',sensitive:'Sensitive themes',other:'Content notice'};
 let proceed=null;
 $('warningForm').onsubmit=e=>{e.preventDefault();if(!$('acceptWarning').checked||!proceed)return;const fn=proceed;proceed=null;$('warningDialog').close();fn();};
@@ -79,10 +74,10 @@ const API=(()=>{try{const u=new URL(window.THREADLOOM_API_ORIGIN);return u.proto
 async function api(path,body,ack=false){if(!API)throw Error('Public submissions are not connected yet. You can still save and export boards.');const r=await fetch(API+'/api/'+path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{headers:{Accept:'application/json',...(ack?{'X-Threadloom-Acknowledgement':'view-v1'}:{})}});const a=await r.json();if(!r.ok)throw Error(a.error||'Try again later.');return a;}
 function section(id){for(const n of ['editor','collection','public','detail','review'])$(n).hidden=n!==id;if(id==='editor')fit();}
 let collection=[];try{const raw=JSON.parse(localStorage.getItem('loom-library-v1'));if(Array.isArray(raw))collection=raw.slice(0,30).map(r=>({id:r.id,board:valid(r.board)}));}catch{}
-let currentID='';
+let currentID='';try{const savedID=localStorage.getItem('loom-current-board-v1');if(collection.some(r=>r.id===savedID))currentID=savedID;}catch{}
 function keepCollection(){try{localStorage.setItem('loom-library-v1',JSON.stringify(collection));return true;}catch{return false;}}
 function openDraft(b,id=''){if(!confirm('Replace the editor draft? Saved boards won’t change until you save them again.'))return;board=valid(b);currentID=id;save();draw();section('editor');}
-$('bookmark').onclick=()=>{if(!board.title.trim()||!board.cards.length){tell('Name the board and add a card first.');return;}let r=collection.find(r=>r.id===currentID);if(r)r.board=valid(board);else{if(collection.length>=30){tell('My Boards is full. Export or remove one board first.');return;}currentID=crypto.randomUUID();collection.unshift({id:currentID,board:valid(board)});}tell(keepCollection()?'Saved in My Boards.':'Could not save to this browser. Export to keep a copy.');};
+$('bookmark').onclick=()=>{if(!board.title.trim()||!board.cards.length){tell('Name the board and add a card first.');return;}let r=collection.find(r=>r.id===currentID);if(r)r.board=valid(board);else{if(collection.length>=30){tell('My Boards is full. Export or remove one board first.');return;}currentID=crypto.randomUUID();collection.unshift({id:currentID,board:valid(board)});}save();tell(keepCollection()?'Saved in My Boards.':'Could not save to this browser. Export to keep a copy.');};
 $('collectionTab').onclick=()=>{section('collection');listLocal();};
 function listLocal(){const box=$('collectionList');box.replaceChildren();$('collectionNote').textContent=collection.length?'':'No saved boards yet. Use Save to My Boards in the editor.';for(const r of collection){const a=el('article');a.className='entry';const b=el('button','Open');b.onclick=()=>openDraft(r.board,r.id);const remove=el('button','Remove');remove.onclick=()=>{if(!confirm('Remove this local saved board?'))return;collection=collection.filter(x=>x.id!==r.id);if(currentID===r.id)currentID='';keepCollection();listLocal();};a.append(el('h2',r.board.title),el('p',r.board.cards.length+' cards'),b,remove);box.append(a);}}
 function detail(b,c){const v=valid(b);$('detailTitle').textContent=v.title;$('detailCategory').textContent=c;$('detailCards').replaceChildren();for(const card of v.cards){const a=el('article');a.className='entry';a.append(el('span',card.date),el('h2',card.title),el('p',card.body));$('detailCards').append(a);}$('editCopy').onclick=()=>openDraft(v);section('detail');}
@@ -96,5 +91,4 @@ $('reviewTab').onclick=()=>{section('review');review();};
 async function review(){const list=$('queue');list.replaceChildren();$('revNote').textContent='Loading…';try{const a=await api('review');$('revNote').textContent=a.boards.length?'':'Nothing to review.';for(const item of a.boards){const entry=el('article');entry.className='entry';entry.append(el('span',item.category+' · '+item.status),el('h2',item.title));for(const c of item.board.cards){entry.append(el('b',c.title),el('p',c.date+' '+c.body));}for(const action of item.status==='pending'?['Approve','Reject']:['Remove']){const b=el('button',action);b.onclick=async()=>{if(!confirm(action+' this board?'))return;try{await api('review',{id:item.id,action:action.toLowerCase()});await review();}catch(err){$('revNote').textContent=err.message;}};entry.append(b);}list.append(entry);}}catch(err){$('revNote').textContent=err.message;}}
 if(!API){$('post').title='Gallery storage not connected';$('post').onclick=()=>tell('Public submissions are not connected yet. Use Export to share a text board file.');}
 
-if(!agreed)showTerms();
 draw();fit();
