@@ -37,4 +37,10 @@ await want('board/'+post.id,404,{state:open,ack:true});
 assert.ok(sql.prepare('SELECT count(*) n FROM actions').get().n>=4);
 for(const file of ['moderation.js','app.js']){const source=readFileSync(file,'utf8');assert.ok(!source.includes(owner)&&!source.includes(m.key));}
 assert.doesNotMatch(readFileSync('moderation.js','utf8'),/localStorage|sessionStorage|document\.cookie/);
+
+for(const path of ['owner','host','manage','owner/unknown','owner/queue?role=owner','owner/staff?role=host','owner/resolve?run=remove'])await want(path,path.startsWith('owner/')?404:503);
+for(const path of ['owner/queue','owner/staff','owner/resolve'])await want(path,404,{body:{role:'owner',action:'remove',id:br.id}});
+for(const path of ['owner/queue','owner/staff','owner/resolve'])await want(path,404,{state:open,cookie:'threadloom_terms=2026-12-v2'});
+await want('owner/queue',404,{state:open,key:m.key,cookie:'threadloom_terms=2026-12-v2'});
+
 console.log('Passed pause, guest denial, visitor cookie isolation, role separation, key revocation, origin checks, report deduplication, removals, audit log and client-secret checks.');
