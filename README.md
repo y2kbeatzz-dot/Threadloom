@@ -15,3 +15,6 @@ The frontend is entirely on GitHub Pages; no separate host is configured.
 Draft edits stay in the browser. Upload or embed of private videos is not part of the community gallery.
 
 The heading uses [React Bits Gradient Text](https://www.reactbits.dev/text-animations/gradient-text), bundled locally with its license and reduced-motion behavior. The card editor itself does not use React.
+
+## Optional community gallery setup
+[Deploy the data service to Cloudflare](https://deploy.workers.cloudflare.com/?url=https%3A%2F%2Fgithub.com%2Fy2kbeatzz-dot%2FThreadloom). The website remains on GitHub Pages. The Worker deploy script provisions D1 and creates the board/comment tables. Set MODERATOR_KEY as a random secret of 32 or more characters. Then verify the Worker before setting its origin in config.js. A display name is required for every board and comment; it does not establish a verified identity.

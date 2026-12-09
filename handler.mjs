@@ -6,6 +6,7 @@ export function contentWarning(w){
  return {type:w.type,note};
 }
 const CATEGORIES=new Set(['Research','Planning','Creative','Learning']);
+const displayName=s=>typeof s==='string'&&/^[A-Za-z0-9_-]{3,24}$/.test(s)&&!/^(?:admin|owner|threadloom|moderator|staff)(?:[_-]|\d|$)/i.test(s)?s:null;
 const UUID=/^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i;
 const text=(x,max)=>typeof x==='string'&&x.trim().length<=max?x.trim():null;
 const badText=(x)=>/https?:|www\.|(?:^|\W)\w+\.(?:com|net|org|gg|io|dev|ru|co|me|ly|app)\b|@|\b\d{1,5}\s+[a-z\d ]{2,35}\s+(?:street|st|road|rd|avenue|ave|drive|dr|lane|ln|court|ct|way|blvd)\b|\b(?:doxx?(?:ing|ed)?|doxbin|home address|phone number|swatt?ing|kill yourself|social security)\b/i.test(x.normalize('NFKC').replace(/[\u200B-\u200F\u202A-\u202E\u2060\uFEFF]/g,'')) || /(?:\+?\d[ .()\-]*){7,}/.test(x.replace(/\b\d{4}-\d{2}-\d{2}\b/g, " "));
@@ -53,11 +54,11 @@ export function createHandler(){return {async fetch(req,env,ctx){
  if(!env.DB)return json({error:'The gallery is not connected yet. You can still save drafts and export boards.'},503);
  const db=env.DB;const now=Date.now();
  try{
- if(path==='/api/gallery'&&method==='GET'){const {results}=await db.prepare("SELECT id,title,category,json_extract(body,'$.warning') AS warning_json FROM boards WHERE status='approved' ORDER BY created DESC LIMIT 60").all();return json({boards:results.map(({warning_json,...r})=>{const warning=warning_json?JSON.parse(warning_json):null;return {...r,title:warning?.type&&warning.type!=='none'?'Board with a content warning':r.title,warning};})});}
+ if(path==='/api/gallery'&&method==='GET'){const {results}=await db.prepare("SELECT id,title,category,json_extract(body,'$.warning') AS warning_json,json_extract(body,'$.author') AS author FROM boards WHERE status='approved' ORDER BY created DESC LIMIT 60").all();return json({boards:results.map(({warning_json,...r})=>{const warning=warning_json?JSON.parse(warning_json):null;return {...r,title:warning?.type&&warning.type!=='none'?'Board with a content warning':r.title,warning};})});}
  if(path.startsWith('/api/board/')&&method==='GET'){const id=path.slice(11);if(!UUID.test(id))return deny();const row=await db.prepare("SELECT body FROM boards WHERE id=? AND status='approved'").bind(id).first();if(!row)return deny();const board=JSON.parse(row.body);if(board.warning?.type&&req.headers.get('x-threadloom-acknowledgement')!=='view-v1')return json({error:'Confirm the content warning first.',warning:board.warning},428);return json({board});}
  if(path==='/api/submit'&&method==='POST'){
   if(!env.MODERATOR_KEY||env.MODERATOR_KEY.length<32||!rateSecret(env)||rateSecret(env).length<32)return json({error:'Submissions are not open yet.'},503);
-  let form,board;try{form=await read(req);if(form?.consent!==true||form.terms!=='2026-12-v2'||!CATEGORIES.has(form?.category)||form.website)throw Error('Choose a category and confirm that you can share this board.');board=sanitizedBoard(form.board);board.warning=warningFor(board,form.warning);}catch(e){return json({error:e.message},400);}
+  let form,board;try{form=await read(req);if(form?.consent!==true||form.terms!=='2026-12-v2'||!CATEGORIES.has(form?.category)||form.website)throw Error('Choose a category and confirm that you can share this board.');board=sanitizedBoard(form.board);board.warning=warningFor(board,form.warning);board.author=displayName(form.author);if(!board.author)throw Error('Enter a display name using 3–24 letters, numbers, underscores or hyphens.');}catch(e){return json({error:e.message},400);}
   const day=Math.floor(now/86400000);const ip=req.headers.get('cf-connecting-ip')||'unknown';
   const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(rateSecret(env)+'|'+day+'|'+ip));
   const bucket=Array.from(new Uint8Array(h),x=>x.toString(16).padStart(2,'0')).join('');
@@ -73,22 +74,22 @@ export function createHandler(){return {async fetch(req,env,ctx){
   const parent=path.slice('/api/comments/'.length);
   if(!UUID.test(parent)||!await db.prepare("SELECT id FROM boards WHERE id=? AND status='approved'").bind(parent).first())return deny();
   if(req.headers.get('x-threadloom-acknowledgement')!=='view-v1')return json({error:'Acknowledge the board warning first.'},428);
-  if(method==='GET')return json({comments:(await db.prepare('SELECT id,body,created FROM comments WHERE board_id=? ORDER BY created DESC LIMIT 60').bind(parent).all()).results});
+  if(method==='GET')return json({comments:(await db.prepare('SELECT id,body,created,author FROM comments WHERE board_id=? ORDER BY created DESC LIMIT 60').bind(parent).all()).results});
   if(method==='POST'){
    if(!env.MODERATOR_KEY||env.MODERATOR_KEY.length<32||!rateSecret(env)||rateSecret(env).length<32)return json({error:'Comments are not open yet.'},503);
    let form;try{form=await read(req);}catch(e){return json({error:e.message},400);}
-   const body=text(form?.body,400);
-   if(!body||form.terms!=='2026-12-v2'||badText(body))return json({error:'Use 1–400 characters without links, contact details or targeted abuse.'},400);
+   const body=text(form?.body,400),author=displayName(form?.author);
+   if(!body||!author||form.terms!=='2026-12-v2'||badText(body))return json({error:'Use 1–400 characters without links, contact details or targeted abuse.'},400);
    const day=Math.floor(now/86400000),ip=req.headers.get('cf-connecting-ip')||'unknown';
    const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(rateSecret(env)+'|comment|'+day+'|'+ip));
    const key=Array.from(new Uint8Array(hash),x=>x.toString(16).padStart(2,'0')).join('');
    const budget=await db.prepare("INSERT INTO limits VALUES(?,1,?) ON CONFLICT(bucket) DO UPDATE SET uses=uses+1 WHERE uses<12 RETURNING uses").bind(key,(day+1)*86400000).first();
    if(!budget)return json({error:'Daily comment limit reached.'},429);
    const id=crypto.randomUUID();
-   const saved=await db.prepare('INSERT INTO comments SELECT ?,?,?,? WHERE (SELECT count(*) FROM comments WHERE board_id=?) < 300').bind(id,parent,body,now,parent).run();
+   const saved=await db.prepare('INSERT INTO comments (id,board_id,body,created,author) SELECT ?,?,?,?,? WHERE (SELECT count(*) FROM comments WHERE board_id=?) < 300').bind(id,parent,body,now,author,parent).run();
    if(!saved.meta.changes)return json({error:'This board has reached its comment limit.'},429);
    ctx?.waitUntil?.(db.prepare("DELETE FROM limits WHERE expires < ?").bind(now).run().catch(()=>{}));
-   return json({id,body,created:now},201);
+   return json({id,body,author,created:now},201);
   }return deny();
  }
  if(path==='/api/moderation/remove-comment'&&method==='POST'){
