@@ -1,0 +1,54 @@
+'use strict';
+const $=id=>document.getElementById(id), el=(tag,value)=>{const n=document.createElement(tag);if(value)n.textContent=value;return n;}, view=$('canvas');
+const starter={title:'Studio plan',cards:[{id:'a',x:45,y:70,title:'Collect ideas',date:'STEP 01',body:'Add notes, then connect related ideas.'},{id:'b',x:360,y:70,title:'Plan the work',date:'STEP 02',body:'Move cards to change the layout.'},{id:'c',x:675,y:70,title:'Share a clean copy',date:'STEP 03',body:'Send a text-only copy to the review queue from the toolbar.'}],edges:[['a','b'],['b','c']]};
+const blank=()=>({title:'',cards:[],edges:[]});
+function valid(b){
+ if(!b||typeof b.title!=='string'||b.title.length>80||!Array.isArray(b.cards)||!Array.isArray(b.edges)||b.cards.length>80||b.edges.length>240)throw Error('That file is not a Threadloom board.');
+ const ids=new Set();const cards=b.cards.map(c=>{if(!c||typeof c.id!=='string'||!/^[-\w]{1,60}$/.test(c.id)||ids.has(c.id)||!['x','y'].every(k=>Number.isFinite(c[k])&&Math.abs(c[k])<60000)||!['title','date','body'].every(k=>typeof c[k]==='string'))throw Error('Invalid card in this board.');ids.add(c.id);return {id:c.id,x:c.x,y:c.y,title:c.title.slice(0,80),date:c.date.slice(0,40),body:c.body.slice(0,800)};});
+ if(!b.edges.every(e=>Array.isArray(e)&&e.length===2&&e[0]!==e[1]&&e.every(id=>ids.has(id))))throw Error('Invalid arrow in this board.');
+ return {title:b.title,cards,edges:b.edges};
+}
+let board;try{board=valid(JSON.parse(localStorage.getItem('loom-draft-v1'))||starter);}catch{board=structuredClone(starter);}
+let x=0,y=0,z=1,link=false,from='',edit='',drag=null;
+function tell(s){$('notice').textContent=s;}
+function save(){try{localStorage.setItem('loom-draft-v1',JSON.stringify(board));}catch{tell('Browser storage is off. Export a copy to keep your work.');}}
+function transform(){$('world').style.transform='translate('+x+'px,'+y+'px) scale('+z+')';}
+function wires(){
+ $('paths').replaceChildren();
+ const by=new Map(board.cards.map(c=>[c.id,c]));
+ for(const [a,b] of board.edges){const s=by.get(a),t=by.get(b);if(!s||!t)continue;const p=document.createElementNS('http://www.w3.org/2000/svg','path');let d;
+ if(Math.abs(t.x-s.x)>=Math.abs(t.y-s.y)){const right=t.x>s.x,ax=s.x+(right?245:0),bx=t.x+(right?0:245),ay=s.y+78,by=t.y+78,m=(ax+bx)/2;d='M'+ax+' '+ay+' C'+m+' '+ay+' '+m+' '+by+' '+bx+' '+by;}
+ else{const down=t.y>s.y,ay=s.y+(down?155:0),by=t.y+(down?0:155),ax=s.x+122,bx=t.x+122,m=(ay+by)/2;d='M'+ax+' '+ay+' C'+ax+' '+m+' '+bx+' '+m+' '+bx+' '+by;}
+ for(const [k,v] of Object.entries({d,stroke:'#a5e7bd','stroke-width':2,fill:'none','marker-end':'url(#arrow)'}))p.setAttribute(k,v);$('paths').append(p);}
+}
+function draw(){
+ $('boardTitle').value=board.title;$('nodes').replaceChildren();
+ for(const c of board.cards){const n=el('article');n.className='node'+(c.id===from?' selected':'');n.dataset.id=c.id;n.style.left=c.x+'px';n.style.top=c.y+'px';n.tabIndex=0;const date=el('div',c.date||'Note');date.className='kicker';const b=el('button','Edit');b.onclick=()=>showCard(c);n.append(date,el('b',c.title),el('p',c.body),b);n.onclick=e=>{if(link&&e.target!==b)connect(c.id);};n.onkeydown=e=>{if(e.key==='Enter'&&e.target===n)link?connect(c.id):showCard(c);};$('nodes').append(n);}
+ wires();transform();
+}
+function fit(){if(!board.cards.length){x=25;y=25;z=1;transform();return;}
+ const minX=Math.min(...board.cards.map(c=>c.x)),minY=Math.min(...board.cards.map(c=>c.y));const w=Math.max(...board.cards.map(c=>c.x))+245-minX,h=Math.max(...board.cards.map(c=>c.y))+155-minY;
+ z=Math.max(.12,Math.min(1,(view.clientWidth-28)/w,(view.clientHeight-28)/h));x=(view.clientWidth-w*z)/2-minX*z;y=(view.clientHeight-h*z)/2-minY*z+15;transform();}
+function zoom(f,px=view.clientWidth/2,py=view.clientHeight/2){const nz=Math.min(2.5,Math.max(.12,z*f));x=px-(px-x)*nz/z;y=py-(py-y)*nz/z;z=nz;transform();}
+function connect(id){if(!from){from=id;tell('Choose the second card. Choosing the same arrow again removes it.');}else if(from!==id){const i=board.edges.findIndex(e=>e[0]===from&&e[1]===id);if(i>=0)board.edges.splice(i,1);else if(board.edges.length<240)board.edges.push([from,id]);from='';save();tell(i>=0?'Arrow removed.':'Arrow added.');}draw();}
+function showCard(c){edit=c?.id||'';$('cardTitle').value=c?.title||'';$('cardDate').value=c?.date||'';$('cardBody').value=c?.body||'';$('remove').hidden=!edit;$('cardDialog').showModal();}
+$('cardForm').onsubmit=e=>{e.preventDefault();const title=$('cardTitle').value.trim();if(!title)return;let c=board.cards.find(c=>c.id===edit);if(!c){if(board.cards.length>=80)return;c={id:crypto.randomUUID(),x:Math.round((45-x)/z),y:Math.round((45-y)/z)};board.cards.push(c);}Object.assign(c,{title,date:$('cardDate').value.trim(),body:$('cardBody').value.trim()});$('cardDialog').close();save();draw();};
+$('cancelCard').onclick=()=>$('cardDialog').close();$('remove').onclick=()=>{if(!confirm('Remove this card and its arrows?'))return;board.cards=board.cards.filter(c=>c.id!==edit);board.edges=board.edges.filter(e=>!e.includes(edit));$('cardDialog').close();save();draw();};
+$('boardTitle').oninput=e=>{board.title=e.target.value;save();};$('add').onclick=()=>showCard();$('connect').onclick=()=>{link=!link;from='';$('connect').setAttribute('aria-pressed',link);tell(link?'Choose a card to start an arrow.':'Connection mode off.');draw();};
+$('fit').onclick=fit;$('less').onclick=()=>zoom(.83);$('more').onclick=()=>zoom(1.2);$('fresh').onclick=()=>{if(confirm('Replace this local draft? Export it first if you want to keep it.')){board=blank();save();draw();fit();}};
+view.addEventListener('wheel',e=>{e.preventDefault();const r=view.getBoundingClientRect();zoom(e.deltaY>0?.89:1.12,e.clientX-r.left,e.clientY-r.top);},{passive:false});
+view.onpointerdown=e=>{const n=e.target.closest('.node');if(e.button!==0||e.target.closest('button')||n&&link)return;const c=n&&board.cards.find(c=>c.id===n.dataset.id);drag={id:e.pointerId,c,n,sx:e.clientX,sy:e.clientY,ax:c?.x??x,ay:c?.y??y};view.setPointerCapture(e.pointerId);};
+view.onpointermove=e=>{if(e.pointerId!==drag?.id)return;const dx=e.clientX-drag.sx,dy=e.clientY-drag.sy;if(drag.c){drag.c.x=drag.ax+dx/z;drag.c.y=drag.ay+dy/z;drag.n.style.left=drag.c.x+'px';drag.n.style.top=drag.c.y+'px';wires();}else{x=drag.ax+dx;y=drag.ay+dy;transform();}};
+function end(e){if(e.pointerId===drag?.id){if(drag.c)save();drag=null;}}view.onpointerup=end;view.onpointercancel=end;
+$('out').onclick=()=>{const a=el('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(board,null,2)],{type:'application/json'}));a.download='Threadloom-board.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);};
+$('in').onclick=()=>$('file').click();$('file').onchange=async e=>{try{const f=e.target.files[0];if(!f)return;if(f.size>110000)throw Error('Board file is too large.');const b=valid(JSON.parse(await f.text()));if(confirm('Replace the current draft?')){board=b;save();draw();fit();}}catch(err){tell(err.message);}finally{e.target.value='';}};
+async function api(path,body){const r=await fetch('/api/'+path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{});const a=await r.json();if(!r.ok)throw Error(a.error||'Try again later.');return a;}
+function section(id){for(const n of ['editor','public','review'])$(n).hidden=n!==id;if(id==='editor')fit();}
+$('editTab').onclick=()=>section('editor');$('galleryTab').onclick=()=>{section('public');gallery();};$('category').onchange=gallery;
+$('post').onclick=()=>{if(!board.title.trim()||!board.cards.length){tell('Give your board a title and add at least one card.');return;}$('postForm').reset();$('postNote').textContent='';$('postDialog').showModal();};$('cancelPost').onclick=()=>$('postDialog').close();
+$('postForm').onsubmit=async e=>{e.preventDefault();const b=$('postSubmit');b.disabled=true;try{const a=await api('submit',{board,category:$('postCategory').value,consent:$('consent').checked,website:$('trap').value});$('postDialog').close();tell('Sent privately for review. Reference '+a.id.slice(0,8)+'.');}catch(err){$('postNote').textContent=err.message;}finally{b.disabled=false;}};
+async function gallery(){const list=$('gallery');list.replaceChildren();$('pubNote').textContent='Loading approved boards…';try{let a=await api('gallery');const cat=$('category').value;const rows=a.boards.filter(b=>!cat||cat===b.category);$('pubNote').textContent=rows.length?'':'No approved boards in this category yet.';for(const row of rows){let entry=el('article');entry.className='entry';const title=el('h2',row.title),c=el('span',row.category),b=el('button','Open a copy');b.onclick=async()=>{try{const q=await api('board/'+row.id);if(confirm('Open an editable copy in place of your local draft?')){board=valid(q.board);save();draw();section('editor');}}catch(err){$('pubNote').textContent=err.message;}};entry.append(c,title,b);list.append(entry);}}catch(err){$('pubNote').textContent=err.message;}}
+$('reviewTab').onclick=()=>{section('review');review();};
+async function review(){const list=$('queue');list.replaceChildren();$('revNote').textContent='Loading…';try{const a=await api('review');$('revNote').textContent=a.boards.length?'':'Nothing to review.';for(const item of a.boards){const entry=el('article');entry.className='entry';entry.append(el('span',item.category+' · '+item.status),el('h2',item.title));for(const c of item.board.cards){entry.append(el('b',c.title),el('p',c.date+' '+c.body));}for(const action of item.status==='pending'?['Approve','Reject']:['Remove']){const b=el('button',action);b.onclick=async()=>{if(!confirm(action+' this board?'))return;try{await api('review',{id:item.id,action:action.toLowerCase()});await review();}catch(err){$('revNote').textContent=err.message;}};entry.append(b);}list.append(entry);}}catch(err){$('revNote').textContent=err.message;}}
+api('viewer').then(a=>{$('reviewTab').hidden=!a.moderator;}).catch(()=>{});
+draw();fit();
