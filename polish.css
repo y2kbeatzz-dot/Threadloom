@@ -8,7 +8,7 @@
 header{border-bottom:1px solid color-mix(in srgb,var(--active-accent) 25%, var(--border));background:color-mix(in srgb,var(--base) 83%,#161d28);position:relative}
 .page{background:radial-gradient(ellipse at 80% 0%,color-mix(in srgb,var(--active-accent) 9%,transparent),transparent 42%);}
 .hero-title{font-size:clamp(2.35rem,7vw,5.4rem);letter-spacing:-.075em;margin:.8rem 0;line-height:.98;font-weight:820;}
-.hero-title span{color:var(--active-accent);background:linear-gradient(110deg,var(--active-accent) 9%,#f8fcff 28%,#b397ec 45%,var(--active-accent) 63%);background-size:250% 100%;background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:loom-sweep 8s ease-in-out infinite alternate;}
+.hero-title > [data-react-bits-heading]:not(:has(.gradient-text)){color:var(--active-accent);background:linear-gradient(110deg,var(--active-accent) 9%,#f8fcff 28%,#b397ec 45%,var(--active-accent) 63%);background-size:250% 100%;background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:loom-sweep 8s ease-in-out infinite alternate;}
 @keyframes loom-sweep{from{background-position:0% 50%}to{background-position:100% 50%}}
 .toolbar{background:color-mix(in srgb,var(--dim) 80%,var(--base));padding:.75rem;border:1px solid var(--border);border-radius:.9rem;gap:.55rem;}
 .toolbar .inlineTheme{background:color-mix(in srgb,var(--active-accent) 10%,var(--dim));border:1px solid color-mix(in srgb,var(--active-accent) 35%,var(--border));border-radius:.6rem;padding:.2rem .3rem .2rem .55rem;font-weight:680;}
@@ -20,4 +20,4 @@ button.accent{background:var(--active-accent);color:#11171a}.kicker{color:var(--
 #termsDialog{border-radius:1.35rem;background:radial-gradient(ellipse at 100% 0%,#243c31,transparent 75%),#111b16;box-shadow:0 20px 95px #0009;color:#eef8f1}
 #termsDialog h2{font-size:1.75rem;letter-spacing:-.04em}#termsDialog #enterSite{margin-top:1rem;width:100%;padding:.78rem 1rem}
 #termsDialog[open]{animation:loom-enter .24s ease-out both}@keyframes loom-enter{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:none}}
-@media(prefers-reduced-motion:reduce){.hero-title span,#termsDialog[open]{animation:none}}
+@media(prefers-reduced-motion:reduce){.hero-title > [data-react-bits-heading]:not(:has(.gradient-text)),#termsDialog[open]{animation:none}}

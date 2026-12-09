@@ -1,0 +1,1 @@
+React Bits GradientText by David Haz, sourced from https://github.com/DavidHDev/react-bits/tree/main/src/content/TextAnimations/GradientText. The upstream MIT + Commons Clause license is included here. One import is added for the classic JSX bundler.

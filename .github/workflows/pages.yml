@@ -5,6 +5,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
   pages: write
   id-token: write
 concurrency:
@@ -18,6 +19,9 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - uses: actions/configure-pages@v5
         with:
           enablement: true
@@ -26,6 +30,9 @@ jobs:
           mkdir -p _site
           cp app.html _site/index.html
           cp app.js config.js consent.js polish.css threadloom.svg _site/
+          npm install --no-audit --no-fund
+          npm run build:heading
+          test -s _site/heading.js && test -s _site/heading.css
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

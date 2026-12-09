@@ -14,4 +14,4 @@ For publishing, bind a D1 database as `DB` and apply the migrations. Set the mod
 
 Draft edits stay in the browser. Upload or embed of private videos is not part of the community gallery.
 
-The heading treatment is inspired by [React Bits Gradient Text](https://www.reactbits.dev/text-animations/gradient-text), with a lightweight CSS implementation and reduced-motion support.
+The heading uses [React Bits Gradient Text](https://www.reactbits.dev/text-animations/gradient-text), bundled locally with its license and reduced-motion behavior. The card editor itself does not use React.

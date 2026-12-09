@@ -1,1 +1,17 @@
-{"name":"threadloom","private":true,"type":"module","scripts":{"build":"node build.mjs","test":"node --test test.mjs"}}
+{
+  "name": "threadloom",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test test.mjs",
+    "build:heading": "esbuild heading.jsx --bundle --minify --define:process.env.NODE_ENV=\\\"production\\\" --outfile=_site/heading.js"
+  },
+  "dependencies": {
+    "react": "19.2.3",
+    "react-dom": "19.2.3"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12"
+  }
+}
