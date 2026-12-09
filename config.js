@@ -1,2 +1,1 @@
-// Set to a separate Threadloom gallery server origin after it is verified.
-window.THREADLOOM_API_ORIGIN = '';
+window.THREADLOOM_API_ORIGIN = 'https://threadloom-gallery.crystal999bots.workers.dev';
