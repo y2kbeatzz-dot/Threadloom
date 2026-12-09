@@ -30,5 +30,17 @@
 .fx-card-text-fields .small{flex:1 0 100%;margin:0}
 .fx-text-target:focus-visible{outline:1px solid var(--active-accent,#a5e7bd);outline-offset:3px;border-radius:3px}
 .fx-text-target[data-fx-part=label].fx-text-playing{filter:drop-shadow(0 0 6px color-mix(in srgb,var(--active-accent,#a5e7bd) 48%,transparent))}
-.fx-text-target[data-fx-part=notes] .fx-heading-overlay{max-height:1.35em;opacity:.42;transform:translateY(2px);mix-blend-mode:screen;white-space:nowrap}
-.fx-text-target[data-fx-part=notes].fx-text-playing{color:color-mix(in srgb,var(--active-accent,#a5e7bd) 55%,#eef4f1)}
+
+/* Notes are never duplicated or shortened by their effect. */
+.fx-text-target[data-fx-part=notes]{--note-accent:color-mix(in srgb,var(--active-accent,#a5e7bd) 43%,#f1f6f5);overflow-wrap:anywhere}
+.fx-text-target[data-fx-part=notes].fx-text-playing{color:var(--note-accent);transform-origin:left center}
+.fx-text-target[data-fx-part=notes][data-text-fx=ascii].fx-text-playing{animation:tl-note-pixel 730ms steps(5,end);text-decoration:underline dotted;text-decoration-color:color-mix(in srgb,var(--note-accent) 48%,transparent);text-underline-offset:3px}
+.fx-text-target[data-fx-part=notes][data-text-fx=type].fx-text-playing{animation:tl-note-type 900ms steps(7,end)}
+.fx-text-target[data-fx-part=notes][data-text-fx=echo].fx-text-playing{animation:tl-note-echo 950ms ease-out}
+.fx-text-target[data-fx-part=notes][data-text-fx=warp].fx-text-playing{animation:tl-note-warp 580ms ease-out}
+.fx-text-target[data-fx-part=notes][data-text-fx=tech].fx-text-playing{animation:tl-note-tech 600ms ease-out;text-decoration:underline dashed;text-decoration-color:color-mix(in srgb,var(--note-accent) 49%,transparent);text-underline-offset:3px}
+@keyframes tl-note-pixel{0%,100%{filter:none}42%{filter:saturate(1.5) brightness(1.1)}70%{filter:saturate(.9)}}
+@keyframes tl-note-type{0%{color:#d2e3e1}60%{color:#f7fffd}100%{color:var(--note-accent)}}
+@keyframes tl-note-echo{0%,100%{text-shadow:none}32%{text-shadow:0 0 9px color-mix(in srgb,var(--note-accent) 46%,transparent)}}
+@keyframes tl-note-warp{0%,100%{transform:skewX(0)}37%{transform:skewX(-4deg)}}
+@keyframes tl-note-tech{0%{text-decoration-color:transparent}100%{text-decoration-color:color-mix(in srgb,var(--note-accent) 49%,transparent)}}

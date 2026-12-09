@@ -77,7 +77,8 @@ function surface(node,t){
 }
 let titleTarget=null,titleRoot=null,overlay=null;
 function clearTitle(){
-  if(titleRoot){titleRoot.unmount();overlay.remove();titleTarget.classList.remove('fx-text-running','fx-text-playing');}
+  if(titleRoot){titleRoot.unmount();overlay.remove();}
+  titleTarget?.classList.remove('fx-text-running','fx-text-playing');
   titleRoot=null;overlay=null;titleTarget=null;
 }
 function HeadingFx({type,text,size}){
@@ -93,14 +94,15 @@ function HeadingFx({type,text,size}){
 function activateTitle(target){
   if(!enabled()||!target?.dataset.fxTitle||target===titleTarget)return;
   clearTitle();titleTarget=target;
+  target.classList.add('fx-text-playing');
+  // Paragraphs keep a single, wrapping text layer. The preset animates that layer in CSS.
+  if(target.dataset.fxPart==='notes')return;
   const size=getComputedStyle(target).fontSize;
   overlay=document.createElement('span');overlay.className='fx-heading-overlay';overlay.setAttribute('aria-hidden','true');target.appendChild(overlay);
   titleRoot=createRoot(overlay);
   // Keep native text visible for WebGL styles; the layers are decorative and may be unavailable.
-  const part=target.dataset.fxPart||'title', full=target.dataset.fxTitle;
-  target.classList.add('fx-text-playing');
-  if(part!=='notes'&&['type','echo','tech'].includes(target.dataset.textFx))target.classList.add('fx-text-running');
-  const txt=part==='notes'&&full.length>48?full.slice(0,45)+'…':full;
+  if(['type','echo','tech'].includes(target.dataset.textFx))target.classList.add('fx-text-running');
+  const txt=target.dataset.fxTitle;
   titleRoot.render(<SafeFx fallback={<span className="fx-text-fallback">{txt}</span>}><HeadingFx type={target.dataset.textFx} text={txt} size={size}/></SafeFx>);
 }
 document.addEventListener('pointerover',e=>activateTitle(e.target.closest?.('.fx-text-target')));
