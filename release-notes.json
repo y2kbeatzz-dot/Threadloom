@@ -2,6 +2,10 @@
   "title": "What’s new in Threadloom",
   "items": [
     {
+      "title": "New board reading experience",
+      "detail": "Swipe between cards or scrub to any card. Double-tap a community card to like its board, and collapse the editor tools for more space."
+    },
+    {
       "title": "Profile picture fixes",
       "detail": "Pick a JPG, PNG, GIF or WebP without converting it yourself."
     },

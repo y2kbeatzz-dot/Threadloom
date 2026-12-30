@@ -1,0 +1,42 @@
+/* Original Threadloom interaction styling. Existing palette and effect preferences are preserved. */
+#editor .toolbar #toolsToggle{margin-left:auto;white-space:nowrap}
+#toolsToggle span{display:inline-block;transition:transform .22s ease}
+#toolsToggle[aria-expanded=false] span{transform:rotate(180deg)}
+.extra-tools{display:grid;grid-template-rows:1fr;flex:1 0 100%;min-width:0;opacity:1;transition:grid-template-rows .24s cubic-bezier(.2,.75,.25,1),opacity .18s}
+.extra-tools-inner{display:flex;flex-wrap:wrap;align-items:center;gap:.55rem;min-height:0;overflow:hidden;padding:3px}
+.extra-tools.is-collapsed{grid-template-rows:0fr;opacity:0;pointer-events:none;margin-top:-.55rem}
+.extra-tools.is-collapsed .extra-tools-inner{padding-block:0}
+#editor:has(#fxDock:empty) .toolbar #add{display:inline-block}
+#boardReader{margin-block:1.25rem .5rem;min-width:0}
+.reader-head{display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap;margin-bottom:.7rem}
+.reader-head h2{margin:0;font-size:1.15rem;letter-spacing:-.025em}
+#readerMode[aria-pressed=true]{background:color-mix(in srgb,var(--active-accent) 14%,var(--dim));border-color:var(--active-accent)}
+.reader-stage{position:relative;min-width:0;isolation:isolate}
+#detail #detailCards.reader-track{display:grid;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:100%;gap:0;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0;position:relative;align-items:stretch;touch-action:pan-x pan-y pinch-zoom}
+.reader-track::-webkit-scrollbar{display:none}
+#detailCards.reader-track>.entry{scroll-snap-align:start;scroll-snap-stop:always;min-width:0;min-height:clamp(160px,28vw,260px);padding:clamp(1.1rem,4vw,2.3rem);background:linear-gradient(140deg,color-mix(in srgb,var(--card) 90%,var(--active-accent)),var(--dim) 76%);overflow-wrap:anywhere}
+.reader-track>.entry h2{font-size:clamp(1.4rem,4vw,2.4rem);letter-spacing:-.045em}
+.reader-track>.entry p{white-space:pre-wrap;line-height:1.65;max-width:75ch}
+.reader-controls{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:clamp(.5rem,2vw,1.1rem);align-items:center;max-width:30rem;margin:1rem auto .4rem}
+.reader-controls button{width:44px;height:44px;padding:0;border-radius:50%;font-size:1.2rem}
+.reader-controls button:disabled{opacity:.4;cursor:default}
+.reader-progress{display:grid;justify-items:center;gap:.35rem;margin:0;color:var(--muted);font-size:.83rem;font-variant-numeric:tabular-nums}
+.reader-progress input{width:100%;min-width:0;padding:0;accent-color:var(--active-accent);cursor:ew-resize;touch-action:none;height:24px;background:none;border:0}
+#readerHint{text-align:center;margin:.55rem 0 0}
+#likeBoard[aria-pressed=true]{color:var(--active-accent);border-color:var(--active-accent);background:color-mix(in srgb,var(--active-accent) 12%,var(--dim))}
+#likeBoard::before{content:'♡';margin-right:.35rem;font-size:1.15em}
+#likeBoard[aria-pressed=true]::before{content:'♥'}
+.board-reaction{pointer-events:none;position:absolute;inset:0;overflow:hidden;z-index:3;display:grid;place-items:center}
+.board-reaction span{grid-area:1/1;font-size:clamp(2rem,10vw,4.5rem);color:var(--active-accent);opacity:0;text-shadow:0 5px 25px #0007;animation:loom-love .84s cubic-bezier(.2,.72,.2,1) var(--delay) both}
+.board-reaction span:not(:first-child){font-size:1.2rem;animation-name:loom-love-spark;animation-duration:.62s}
+@keyframes loom-love{0%{opacity:0;transform:scale(.25) rotate(-12deg)}28%{opacity:1;transform:scale(1.14) rotate(5deg)}48%{transform:scale(.96)}72%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.65) translateY(-20px)}}
+@keyframes loom-love-spark{0%{opacity:0;transform:rotate(var(--angle)) translateX(0) scale(.3)}25%{opacity:1}100%{opacity:0;transform:rotate(var(--angle)) translateX(100px) scale(.4)}}
+:root.fx-reduced #toolsToggle span,:root.fx-reduced .extra-tools{transition:none}
+:root.fx-reduced .board-reaction span{animation:none}
+@media(prefers-reduced-motion:reduce){#toolsToggle span,.extra-tools{transition:none}.board-reaction span{animation:none}}
+@media(max-width:680px){#editor .toolbar #boardTitle{flex:1 0 100%;min-width:0}#editor .toolbar #toolsToggle{margin-left:0}.extra-tools-inner>*{max-width:100%}.reader-head{gap:.5rem}.reader-head h2{font-size:1rem}}
+
+#detailCards .entry{user-select:none}
+#detailCards .entry :is(h2,p,span){user-select:text}
+
+#detail #detailCards.reader-track.is-scrubbing{scroll-snap-type:none}

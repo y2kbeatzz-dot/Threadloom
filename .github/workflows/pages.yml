@@ -26,6 +26,7 @@ jobs:
           enablement: true
       - name: Verify moderation and reporting
         run: |
+          npm test
           node --experimental-sqlite moderation-regression.mjs
           node threadloom-ui-regression.mjs
           node profile-portable-regression.mjs
@@ -42,7 +43,7 @@ jobs:
           cp app.html _site/index.html
           node build-release-notice.mjs
           cp maintenance.html _site/404.html
-          cp app.js config.js navigation.js consent.js polish.css threadloom.svg board-effects.css threadloom-release.js threadloom-release.css _site/
+          cp app.js config.js navigation.js consent.js polish.css threadloom.svg board-effects.css threadloom-release.js threadloom-release.css threadloom-interactions.js threadloom-interactions.css _site/
           cp vendor/react-bits/effects/LICENSE.md _site/react-bits-license.md
           test -f _site/heading.css
           test -f _site/effects.css
@@ -54,6 +55,7 @@ jobs:
           npm install --no-save --no-audit --no-fund playwright@1.57.0
           npx playwright install chromium
           node browser-media-regression.mjs
+          node browser-interactions-regression.mjs
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

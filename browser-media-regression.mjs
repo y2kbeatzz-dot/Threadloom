@@ -16,7 +16,7 @@ const server=createServer(async(req,res)=>{
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 let browser;
 try{
- browser=await chromium.launch({headless:true});
+ browser=await chromium.launch({headless:true,...(process.env.THREADLOOM_CHROMIUM?{executablePath:process.env.THREADLOOM_CHROMIUM}:{})});
  const page=await browser.newPage({viewport:{width:1100,height:880},reducedMotion:'reduce'});
  const failures=[];
  page.on('pageerror',err=>failures.push(err.message));
