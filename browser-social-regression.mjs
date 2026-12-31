@@ -88,9 +88,10 @@ try{
    await page.locator('#commentsHandle').click();assert.equal(await page.locator('#commentsHandle').getAttribute('aria-expanded'),'true');
    await page.locator('#commentsHandle').click();assert.equal(await page.locator('#commentsHandle').getAttribute('aria-expanded'),'false');
    // Drag the handle upward; draft text must survive moving the sheet.
+   await page.locator('#commentsSheet').evaluate(async node=>{await Promise.all(node.getAnimations().map(a=>a.finished.catch(()=>{})));});
    await page.locator('#commentsHandle').click({trial:true});
    const h=await page.locator('#commentsHandle').boundingBox();await page.mouse.move(h.x+h.width/2,h.y+h.height/2);await page.mouse.down();await page.mouse.move(h.x+h.width/2,h.y+h.height/2-110,{steps:5});await page.mouse.up();
-   assert.equal(await page.locator('#commentsHandle').getAttribute('aria-expanded'),'true');assert.equal(await page.locator('#commentBody').inputValue(),'Draft reply');
+   await page.waitForFunction(()=>document.querySelector('#commentsHandle').getAttribute('aria-expanded')==='true');assert.equal(await page.locator('#commentBody').inputValue(),'Draft reply');
    await page.getByRole('button',{name:'Close comments'}).click();await page.getByRole('button',{name:'Exit focus view'}).click();
    await page.locator('#detailPreview #boardReader').waitFor();
    if(process.env.THREADLOOM_SCREENSHOT)await page.screenshot({path:'/tmp/threadloom-social-reader-'+width+'.png',fullPage:false});
