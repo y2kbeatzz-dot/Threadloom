@@ -20,6 +20,7 @@ try{
    browser=await chromium.launch({headless:true,...(process.env.THREADLOOM_CHROMIUM?{executablePath:process.env.THREADLOOM_CHROMIUM}:{})});
    const page=await browser.newPage({viewport:{width,height},reducedMotion:reduced?'reduce':'no-preference',hasTouch:width<500});
    page.setDefaultTimeout(12000);
+   console.log('Checking '+width+'px social shell');
    const errors=[];page.on('pageerror',e=>errors.push(e.message));
    let reads=0,lockedReads=0,likes=0;
    await page.route('https://threadloom-gallery.crystal999bots.workers.dev/**',async route=>{
@@ -53,9 +54,23 @@ try{
    // Long press a cover; explicit menu has the same actions and doesn't fetch gated content.
    const lockedPost=page.locator('.social-post[data-board-key="'+locked+'"]');
    const cover=lockedPost.locator('.board-cover');
-   await cover.scrollIntoViewIfNeeded();const bounds=await cover.boundingBox();
-   await page.mouse.move(bounds.x+bounds.width/2,bounds.y+bounds.height/2);await page.mouse.down();await page.waitForTimeout(550);await page.mouse.up();
-   await page.locator('#quickSheet').waitFor();assert.equal(lockedReads,0);
+   // Center in the viewport to avoid the fixed mobile nav and sticky header.
+   await cover.evaluate(node=>node.scrollIntoView({block:'center',inline:'center',behavior:'instant'}));
+   await page.waitForFunction(key=>{
+     const node=document.querySelector('[data-board-key="'+key+'"] .board-cover');if(!node)return false;
+     const r=node.getBoundingClientRect();return node.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+   },locked);
+   const bounds=await cover.boundingBox(),x=bounds.x+bounds.width/2,y=bounds.y+bounds.height/2;
+   // Use a real touch pointer on mobile and mouse on desktop, and release only
+   // once the hold opens the actions. This verifies the gesture itself.
+   if(width<500){
+     const cdp=await page.context().newCDPSession(page);
+     await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+     await page.locator('#quickSheet').waitFor();await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await cdp.detach();
+   }else{
+     await page.mouse.move(x,y);await page.mouse.down();await page.locator('#quickSheet').waitFor();await page.mouse.up();
+   }
+   assert.equal(lockedReads,0);
    await page.locator('#quickActions').getByRole('button',{name:'View board'}).click();
    await page.locator('#warningDialog').waitFor();assert.equal(lockedReads,0);await page.locator('#cancelWarning').click();
    await page.locator('#boardTrails .trail-thought').click();await page.locator('#thoughtText').fill('My private thought');
@@ -73,10 +88,11 @@ try{
    await page.locator('#commentsHandle').click();assert.equal(await page.locator('#commentsHandle').getAttribute('aria-expanded'),'true');
    await page.locator('#commentsHandle').click();assert.equal(await page.locator('#commentsHandle').getAttribute('aria-expanded'),'false');
    // Drag the handle upward; draft text must survive moving the sheet.
+   await page.locator('#commentsHandle').click({trial:true});
    const h=await page.locator('#commentsHandle').boundingBox();await page.mouse.move(h.x+h.width/2,h.y+h.height/2);await page.mouse.down();await page.mouse.move(h.x+h.width/2,h.y+h.height/2-110,{steps:5});await page.mouse.up();
    assert.equal(await page.locator('#commentsHandle').getAttribute('aria-expanded'),'true');assert.equal(await page.locator('#commentBody').inputValue(),'Draft reply');
    await page.getByRole('button',{name:'Close comments'}).click();await page.getByRole('button',{name:'Exit focus view'}).click();
-   assert.equal(await page.locator('#detailPreview #boardReader').count(),1);
+   await page.locator('#detailPreview #boardReader').waitFor();
    if(process.env.THREADLOOM_SCREENSHOT)await page.screenshot({path:'/tmp/threadloom-social-reader-'+width+'.png',fullPage:false});
    await page.locator('#collectionTab').click();await page.locator('#postingProfile').click();await page.locator('#profileName').fill('TestCreator');await page.locator('#profileBio').fill('A local profile.');await page.locator('#profileSave').click();
    assert.equal(await page.locator('#profileHeroName').innerText(),'TestCreator');assert.equal(await page.locator('#profileSavedCount').innerText(),'1');
