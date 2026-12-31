@@ -10,7 +10,8 @@
     "build:effects": "node fetch-react-bits.mjs && esbuild board-effects.jsx --bundle --jsx=automatic --minify --define:process.env.NODE_ENV=\\\"production\\\" --outfile=_site/effects.js",
     "build:board-tools": "esbuild board-tools.mjs --bundle --inject:./avatar-encoder-buffer.mjs --minify --outfile=_site/board-tools.js",
     "build:neutral-video": "esbuild neutral-video.mjs --bundle --format=esm --minify --outfile=_site/neutral-video.js",
-    "build:media-waveform": "esbuild media-waveform.mjs --bundle --format=esm --minify --outfile=_site/media-waveform.js"
+    "build:media-waveform": "esbuild media-waveform.mjs --bundle --format=esm --minify --outfile=_site/media-waveform.js",
+    "build:icons": "esbuild ui-icons.mjs --bundle --minify --outfile=_site/ui-icons.js"
   },
   "dependencies": {
     "react": "19.2.3",

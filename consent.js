@@ -7,7 +7,7 @@
  try{if(!accepted)accepted=document.cookie.split(';').some(v=>v.trim()===cookie+'='+version);}catch{}
  window.ThreadloomTermsAccepted=accepted;
  const show=()=>{if(!dialog.open)dialog.showModal();};
- const update=()=>{document.getElementById('termsLink').textContent=accepted?'Terms ✓':'Terms';};
+ const update=()=>{const b=document.getElementById('termsLink'),label=accepted?'Terms accepted':'Terms';if(window.ThreadloomIcons)window.ThreadloomIcons.label(b,accepted?'check':'info',label);else{b.dataset.uiIcon=accepted?'check':'info';b.textContent=label;}};
  document.getElementById('termsLink').addEventListener('click',show);
  dialog.addEventListener('cancel',event=>{if(!accepted)event.preventDefault();});
  form.addEventListener('submit',event=>{

@@ -40,6 +40,8 @@ jobs:
           npm run build:board-tools
           npm run build:neutral-video
           npm run build:media-waveform
+          npm run build:icons
+          cp node_modules/@hugeicons/core-free-icons/LICENSE.md _site/hugeicons-license.md
           cp app.html _site/index.html
           node build-release-notice.mjs
           cp maintenance.html _site/404.html
@@ -92,6 +94,8 @@ jobs:
           grep -q 'id="galleryTab"' /tmp/threadloom-live.html
           grep -q 'id="boardTrails"' /tmp/threadloom-live.html
           grep -q 'social-shell.js' /tmp/threadloom-live.html
+          grep -q 'ui-icons.js' /tmp/threadloom-live.html
+          grep -q 'id="workspaceEffects"' /tmp/threadloom-live.html
           curl -fsS --max-time 15 'https://threadloom-gallery.crystal999bots.workers.dev/health' | jq -e '.ok == true and .publishing == true and .portableProfiles == true and .mediaLinks == true'
           curl -fsS --max-time 15 'https://threadloom-gallery.crystal999bots.workers.dev/api/reposts' | jq -e '.reposts | type == "array"'
 

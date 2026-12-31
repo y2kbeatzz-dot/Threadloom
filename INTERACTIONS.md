@@ -30,3 +30,9 @@ The community feed becomes the default route, with separate Explore, Saved, Prof
 ### Expanded verification
 
 Run `node browser-social-regression.mjs` against the built Pages output. It covers 390px and 1280px viewports, navigation, search/grid, saving, long press, warning gates (including public deep links), local thoughts, segmented/focused reading, comments with preserved drafts during sheet resizing, profile editing/flipping, and the editor. Its synthetic API fixture does not write to the production community. The Pages workflow runs all three browser regression scripts before publishing.
+
+## Restored controls and icon pass
+
+The social design now keeps the original labelled editor controls visible on desktop and mobile. The React Bits Dock and animated navigation are available in the optional workspace shortcuts disclosure, with reduced-motion alternatives. Board palettes apply to both the normal and focused reader. The ordinary board viewing notice is distinct from an explicitly sensitive warning; only titles already present in public gallery metadata are used. If the service masks a title, the cover uses its public category instead. All warned board contents still require acknowledgement before loading. Comments are again visible inline, with the expandable sheet available as an additional view. Focus mode exposes the original like, repost, save and share controls. Reactions show an honest retry state if the service is unavailable.
+
+The line icons come from the existing MIT-licensed Hugeicons Core Free Icons dependency, bundled locally in `ui-icons.js`; the Pages output includes its license. Icons are decorative for labelled buttons; icon-only buttons have accessible names. Regression coverage includes standard and sensitive warning gates, public title visibility, focus reposting, themed editor controls, animated dock visibility, and SVG icons at both phone and desktop widths.

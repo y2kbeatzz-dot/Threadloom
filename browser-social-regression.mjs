@@ -22,19 +22,19 @@ try{
    page.setDefaultTimeout(12000);
    console.log('Checking '+width+'px social shell');
    const errors=[];page.on('pageerror',e=>errors.push(e.message));
-   let reads=0,lockedReads=0,likes=0;
+   let reads=0,lockedReads=0,likes=0,reposts=0;const standard={type:'community',note:'Standard viewing notice.'};
    await page.route('https://threadloom-gallery.crystal999bots.workers.dev/**',async route=>{
      const req=route.request(),path=new URL(req.url()).pathname;let data={ok:true};
-     if(path==='/api/gallery')data={boards:[{id,title:board.title,author:board.author,category:'Creative'},{id:locked,title:'Board with a content warning',category:'Research',warning}]};
+     if(path==='/api/gallery')data={boards:[{id,title:board.title,author:board.author,category:'Creative',warning:standard},{id:locked,title:'Board with a content warning',category:'Research',warning}]};
      if(path==='/api/reposts')data={reposts:[]};
-     if(path==='/api/board/'+id){reads++;data={board};}
+     if(path==='/api/board/'+id){reads++;assert.equal(req.headers()['x-threadloom-acknowledgement'],'view-v1','standard notice must still be acknowledged');data={board:{...board,warning:standard}};}
      if(path==='/api/board/'+locked){
        lockedReads++;
        if(!req.headers()['x-threadloom-acknowledgement'])return route.fulfill({status:428,contentType:'application/json',body:JSON.stringify({warning,error:'Confirm warning'})});
        data={board:{...board,title:'Secret synthetic title',warning}};
      }
      if(path.startsWith('/api/comments/'))data={comments:[{author:'ExampleUser',body:'Synthetic reply',id:'comment-1',created:Date.now()}]};
-     if(path.startsWith('/api/engagement/')){const action=req.postDataJSON()?.action;if(action==='like')likes=1;if(action==='unlike')likes=0;data={views:2,likes,reposts:0,liked:!!likes,reposted:false};}
+     if(path.startsWith('/api/engagement/')){const action=req.postDataJSON()?.action;if(action==='like')likes=1;if(action==='unlike')likes=0;if(action==='repost')reposts=1;if(action==='remove-repost')reposts=0;data={views:2,likes,reposts,liked:!!likes,reposted:!!reposts};}
      await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(data)});
    });
    await page.goto(url);await page.locator('#enterSite').click();await page.locator('#threadloomReleaseCard button').click();
@@ -42,6 +42,10 @@ try{
    assert.equal(await page.locator('#gallery .social-post').count(),4);
    assert.equal(reads,0);assert.equal(lockedReads,0);assert.equal(await page.getByText('Secret synthetic title').count(),0);
    const card=page.locator('.social-post[data-board-key="'+id+'"]');
+   assert.equal(await card.getByRole('heading',{name:board.title}).count(),1,'standard notice must not mask a public title');
+   assert.equal(await page.locator('#galleryTab .tl-icon,#exploreTab .tl-icon,#editTab .tl-icon,#savedTab .tl-icon,#collectionTab .tl-icon').count(),5);
+   assert.equal(await lockedPostCount(),1);
+   async function lockedPostCount(){return page.locator('.social-post[data-board-key="'+locked+'"] .cover-lock .tl-icon').count();}
    await page.locator('#feedSearch').fill('creative');assert.equal(await page.locator('.social-post').count(),2);
    await page.locator('#feedSearch').fill('test creative');assert.equal(await page.locator('.social-post').count(),1);
    await page.locator('#feedSearch').fill('');
@@ -74,13 +78,16 @@ try{
    await page.locator('#quickActions').getByRole('button',{name:'View board'}).click();
    await page.locator('#warningDialog').waitFor();assert.equal(lockedReads,0);await page.locator('#cancelWarning').click();
    await page.locator('#boardTrails .trail-thought').click();await page.locator('#thoughtText').fill('My private thought');
-   await page.getByRole('button',{name:'Save thought'}).click();assert.equal(await page.locator('#boardTrails .trail-thought').innerText(),'✦\nMy private thought');
-   await card.getByRole('button',{name:'View board',exact:true}).click();await page.locator('#communityActions').waitFor();
+   await page.getByRole('button',{name:'Save thought'}).click();assert.match(await page.locator('#boardTrails .trail-thought').innerText(),/My private thought/);assert.equal(await page.locator('#boardTrails .trail-thought .tl-icon').getAttribute('data-icon'),'note');
+   await card.getByRole('button',{name:'Read comments for '+board.title}).click();await page.locator('#warningDialog').waitFor();assert.equal(reads,0);await page.locator('#acceptWarning').check();await page.locator('#warningForm button[type=submit],#warningForm button:not([type])').first().click();await page.locator('#communityActions').waitFor();await page.locator('#commentsSheet').waitFor();await page.getByRole('button',{name:'Close comments'}).click();await page.locator('#detail > #commentsPane').waitFor();
    assert.equal(reads,1);
    await page.locator('#readerSegments button').nth(2).click();await page.waitForFunction(()=>document.querySelector('#readerPosition').textContent==='Card 3 of 3');
    await page.locator('#readerFocus').click();await page.locator('#readerFocusSheet').waitFor();
    assert.equal(await page.locator('#focusReaderSlot #boardReader').count(),1);
+   assert.equal(await page.locator('#focusRepost').isVisible(),true);assert.equal(await page.locator('#focusSave').isVisible(),true);assert.equal(await page.locator('#focusShare').isVisible(),true);
    await page.locator('#focusLike').click();await page.waitForFunction(()=>document.querySelector('#likeBoard').getAttribute('aria-pressed')==='true');
+   await page.locator('#focusRepost').click();await page.locator('#repostDialog').waitFor();await page.locator('#repostAuthor').fill('TestCreator');await page.locator('#repostForm button[type=submit]').click();await page.waitForFunction(()=>document.querySelector('#focusRepost').getAttribute('aria-pressed')==='true');
+   await page.locator('#focusRepost').click();await page.waitForFunction(()=>document.querySelector('#focusRepost').getAttribute('aria-pressed')==='false');
    await page.locator('#focusComments').click();await page.locator('#commentsSheet').waitFor();
    assert.equal(await page.locator('#commentsSlot #commentsPane').count(),1);
    await page.getByText('Synthetic reply').waitFor();
@@ -93,7 +100,7 @@ try{
    const h=await page.locator('#commentsHandle').boundingBox();await page.mouse.move(h.x+h.width/2,h.y+h.height/2);await page.mouse.down();await page.mouse.move(h.x+h.width/2,h.y+h.height/2-110,{steps:5});await page.mouse.up();
    await page.waitForFunction(()=>document.querySelector('#commentsHandle').getAttribute('aria-expanded')==='true');assert.equal(await page.locator('#commentBody').inputValue(),'Draft reply');
    await page.getByRole('button',{name:'Close comments'}).click();await page.getByRole('button',{name:'Exit focus view'}).click();
-   await page.locator('#detailPreview #boardReader').waitFor();
+   await page.locator('#detailPreview #boardReader').waitFor();await page.locator('#detail > #commentsPane').waitFor();assert.equal(await page.locator('#commentBody').inputValue(),'Draft reply');
    if(process.env.THREADLOOM_SCREENSHOT)await page.screenshot({path:'/tmp/threadloom-social-reader-'+width+'.png',fullPage:false});
    await page.locator('#collectionTab').click();await page.locator('#postingProfile').click();await page.locator('#profileName').fill('TestCreator');await page.locator('#profileBio').fill('A local profile.');await page.locator('#profileSave').click();
    assert.equal(await page.locator('#profileHeroName').innerText(),'TestCreator');assert.equal(await page.locator('#profileSavedCount').innerText(),'1');
@@ -102,6 +109,11 @@ try{
    await page.locator('#profileActivityTab').click();assert.equal(await page.locator('#ownPosts').isVisible(),true);await page.locator('#profileBoardsTab').click();
    if(process.env.THREADLOOM_SCREENSHOT)await page.screenshot({path:'/tmp/threadloom-social-profile-'+width+'.png',fullPage:false});
    await page.locator('#editTab').click();assert.equal(await page.locator('#editor').isVisible(),true);
+   for(const name of ['add','theme','bookmark','post','in','out','fresh','connect','fit']){const b=page.locator('#'+name);assert.equal(await b.isVisible(),true,name+' is visible');assert.equal(await b.locator('svg.tl-icon').count(),1,name+' has icon');}
+   await page.locator('#quickTheme').selectOption('ocean');assert.equal(await page.locator('#canvas').evaluate(n=>n.style.getPropertyValue('--canvas')),'#101a29');
+   await page.locator('#workspaceEffects summary').click();await page.locator('#fxDock button').first().waitFor();
+   await page.locator('#workspaceEffects summary').click();
+   if(process.env.THREADLOOM_SCREENSHOT)await page.screenshot({path:'/tmp/threadloom-editor-'+width+'.png',fullPage:false});
    await page.goto(url+'/#view='+locked);await page.locator('#warningDialog').waitFor();
    assert.equal(lockedReads,1);assert.notEqual(await page.locator('#detailTitle').textContent(),'Secret synthetic title');
    await page.locator('#acceptWarning').check();await page.locator('#warningForm button[type=submit],#warningForm button:not([type])').first().click();

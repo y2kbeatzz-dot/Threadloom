@@ -2,6 +2,10 @@
   "title": "What’s new in Threadloom",
   "items": [
     {
+      "title": "Restored workspace controls and new icons",
+      "detail": "The editor has labelled Add, Connect, Theme, Save, Publish, Import, Export and zoom controls again. Animated shortcuts remain optional. Public titles supplied by the gallery, inline comments and focus actions are back, with crisp self-hosted icons."
+    },
+    {
       "title": "Threadloom Social — a whole new community",
       "detail": "Open straight into a board-first feed, explore in a grid, save boards, share public links, use the focus reader and draggable comment sheets, and flip your profile card. Touch-hold actions work on phones, and feedback never blocks taps."
     },

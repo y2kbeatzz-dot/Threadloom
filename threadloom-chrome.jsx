@@ -1,4 +1,4 @@
-import React, {useEffect, useLayoutEffect, useRef, useSyncExternalStore} from 'react';
+import React, {useEffect, useRef, useSyncExternalStore} from 'react';
 import {createRoot} from 'react-dom/client';
 import {createPortal} from 'react-dom';
 import GooeyNav from './vendor/react-bits/effects/GooeyNav.jsx';
@@ -33,11 +33,6 @@ const dockEntries=Object.entries({add:'Add card',theme:'Theme',in:'Import',out:'
 }));
 
 function Navigation({nav,calm}) {
- useLayoutEffect(()=>{
-  const links=navEntries.map(({route})=>byId(({editor:'editTab',collection:'collectionTab',public:'galleryTab'})[route])).filter(Boolean);
-  for(const link of links)link.classList.add('tl-nav-enhanced');
-  return()=>{for(const link of links)link.classList.remove('tl-nav-enhanced');};
- },[nav]);
  return <GooeyNav items={navEntries} activeIndex={Math.max(0,navEntries.findIndex(x=>x.route===(route==='detail'?'public':route)))} theme="dark" size="sm" frame particleCount={calm?0:15} spread={56} animationTime={600} timeVariance={300} gooeyness={0.5} wobble={0.5} hoverEffect={!calm} />;
 }
 

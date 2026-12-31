@@ -10,7 +10,7 @@
    toggle.setAttribute('aria-expanded',String(open));
    toggle.firstChild.textContent=open?'Fewer tools ':'More tools ';
  }
- setTools(!matchMedia('(max-width: 680px)').matches);
+ setTools(true);
  toggle.onclick=()=>setTools(toggle.getAttribute('aria-expanded')!=='true');
 
  const segments=$('readerSegments'),cards=$('detailCards'), mode=$('readerMode'), controls=$('readerControls'), scrub=$('readerScrub'), pos=$('readerPosition'), prev=$('readerPrev'), next=$('readerNext');
@@ -42,7 +42,7 @@
    clearTimeout(settle);scrubStart=null;scrubPointer=null;cards.classList.remove('is-scrubbing');lastTap=null;down=null;
    reading=!!enabled&&count()>1;cards.classList.toggle('reader-track',reading);
    mode.setAttribute('aria-pressed',String(reading));
-   mode.textContent=reading?'View all cards':'Read one at a time';
+   const text=reading?'View all cards':'Read one at a time';if(window.ThreadloomIcons)window.ThreadloomIcons.label(mode,reading?'grid':'list',text);else mode.textContent=text;
    controls.hidden=!reading;segments.hidden=!reading;
    commit(reading?index:0,{instant:true});
  }

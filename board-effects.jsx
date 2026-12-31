@@ -211,7 +211,7 @@ function refresh(){reflective(profileLayer);if(!enabled())stopPhotoTilt();
   clearTitle();surface(current,theme);
   if(paused)for(const [el,entry] of counterRoots){entry.root.unmount();el.textContent=entry.value.toLocaleString();counterRoots.delete(el);}
   const b=document.getElementById('fxMotion');
-  if(b){b.setAttribute('aria-pressed',String(paused));b.textContent=paused?'Effects paused':'Pause effects';b.disabled=motion.isSystemPaused();}
+  if(b){b.setAttribute('aria-pressed',String(paused));const label=paused?'Effects paused':'Pause effects';if(window.ThreadloomIcons)window.ThreadloomIcons.label(b,paused?'play':'pause',label);else b.textContent=label;b.disabled=motion.isSystemPaused();}
 }
 const toggle=document.getElementById('fxMotion');
 if(toggle)toggle.onclick=()=>motion.setPaused(!motion.isPaused());

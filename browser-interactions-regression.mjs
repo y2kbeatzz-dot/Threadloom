@@ -38,12 +38,13 @@ try{
    await page.locator('#enterSite').click();
    await page.locator('#threadloomReleaseCard button').click();
    await page.evaluate(()=>window.ThreadloomNav.go('editor'));
+   for(const id of ['add','connect','theme','bookmark','post','fresh','in','out','fit','quickTheme'])assert.equal(await page.locator('#'+id).isVisible(),true,id+' must be visible');
    const toggle=page.locator('#toolsToggle');
-   assert.equal(await toggle.getAttribute('aria-expanded'),String(width>680));
+   assert.equal(await toggle.getAttribute('aria-expanded'),'true');
    await toggle.click();
-   assert.equal(await page.locator('#extraTools').evaluate(n=>n.inert),width>680);
+   assert.equal(await page.locator('#extraTools').evaluate(n=>n.inert),true);
    await toggle.click();await toggle.click();await toggle.click();
-   assert.equal(await toggle.getAttribute('aria-expanded'),String(width>680));
+   assert.equal(await toggle.getAttribute('aria-expanded'),'true');
    console.log('Toolbar checked');await page.evaluate(()=>window.ThreadloomNav.go('public'));
    await page.getByRole('heading',{name:board.title}).waitFor();
    await page.getByRole('article').filter({has:page.getByRole('heading',{name:board.title})}).getByRole('button',{name:'View board'}).click();
