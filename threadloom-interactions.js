@@ -13,7 +13,7 @@
  setTools(!matchMedia('(max-width: 680px)').matches);
  toggle.onclick=()=>setTools(toggle.getAttribute('aria-expanded')!=='true');
 
- const cards=$('detailCards'), mode=$('readerMode'), controls=$('readerControls'), scrub=$('readerScrub'), pos=$('readerPosition'), prev=$('readerPrev'), next=$('readerNext');
+ const segments=$('readerSegments'),cards=$('detailCards'), mode=$('readerMode'), controls=$('readerControls'), scrub=$('readerScrub'), pos=$('readerPosition'), prev=$('readerPrev'), next=$('readerNext');
  let reading=false,index=0,settle=0,scrubStart=null,scrubPointer=null,previewIndex=null,lastTap=null,down=null,burstTimer=0;
  const count=()=>cards.children.length;
  const clamp=i=>Math.min(Math.max(0,count()-1),Math.max(0,i));
@@ -28,6 +28,7 @@
    pos.textContent=count()?'Card '+(index+1)+' of '+count():'No cards';
    scrub.setAttribute('aria-valuetext',pos.textContent);
    prev.disabled=index===0;next.disabled=index>=count()-1;
+   for(let n=0;n<segments.children.length;n++){const segment=segments.children[n];segment.classList.toggle('is-past',n<index);if(n===index)segment.setAttribute('aria-current','true');else segment.removeAttribute('aria-current');}
    for(let n=0;n<count();n++){
      const card=cards.children[n];
      if(reading&&n!==index){
@@ -42,12 +43,13 @@
    reading=!!enabled&&count()>1;cards.classList.toggle('reader-track',reading);
    mode.setAttribute('aria-pressed',String(reading));
    mode.textContent=reading?'View all cards':'Read one at a time';
-   controls.hidden=!reading;
+   controls.hidden=!reading;segments.hidden=!reading;
    commit(reading?index:0,{instant:true});
  }
  const nearest=()=>{let best=0,distance=Infinity;for(let i=0;i<count();i++){const d=Math.abs(cards.scrollLeft-offset(i));if(d<distance){distance=d;best=i;}}return best;};
  function resetReader(){
-   index=0;mode.hidden=count()<2;scrub.max=String(Math.max(1,count()));
+   index=0;mode.hidden=count()<2;scrub.max=String(Math.max(1,count()));segments.replaceChildren();
+   for(let i=0;i<count();i++){const b=document.createElement('button');b.type='button';b.setAttribute('aria-label','Card '+(i+1));b.onclick=()=>commit(i);segments.append(b);}
    setReader(count()>1);
  }
  mode.onclick=()=>setReader(!reading);
@@ -116,5 +118,5 @@
    burstTimer=setTimeout(clearReaction,950);
  }
  function leaveReader(){clearTimeout(settle);finishScrub(true);down=null;lastTap=null;clearReaction();}
- window.ThreadloomInteractions={resetReader,react,leaveReader};
+ window.ThreadloomInteractions={resetReader,react,leaveReader,realign:()=>{if(reading)scrollTo(index,true);}};
 })();

@@ -5,12 +5,12 @@
  const links={editor:'editTab',collection:'collectionTab',public:'galleryTab',detail:'galleryTab'};
  const listeners=new Set();
  let selected=null, canShowDetail=false;
- const route=()=>Object.keys(routes).find(id=>routes[id]===location.hash.slice(1))||'editor';
+ const route=()=>Object.keys(routes).find(id=>routes[id]===location.hash.slice(1))||'public';
  const show=(id,force=false)=>{
-  if(!sections.includes(id))id='editor';
+  if(!sections.includes(id))id='public';
   if(id==='detail'&&!canShowDetail)id='public';
   const previous=selected;if(previous===id&&!force)return;
-  selected=id;
+  selected=id;document.documentElement.dataset.route=id;
   for(const section of sections)document.getElementById(section).hidden=section!==id;
   for(const nav of ['editTab','collectionTab','galleryTab']){
    const tab=document.getElementById(nav);if(nav===links[id])tab.setAttribute('aria-current','page');else tab.removeAttribute('aria-current');
@@ -21,7 +21,7 @@
  window.ThreadloomNav={
   current(){return selected;},
   go(id){if(id==='detail')canShowDetail=true;if(routes[id]&&location.hash!=='#'+routes[id])history.pushState(null,'','#'+routes[id]);show(id);},
-  onChange(cb){listeners.add(cb);cb(selected||'editor');return()=>listeners.delete(cb);}
+  onChange(cb){listeners.add(cb);cb(selected||'public');return()=>listeners.delete(cb);}
  };
  for(const id of ['editTab','collectionTab','galleryTab','backGallery']){
   document.getElementById(id).addEventListener('click',event=>{

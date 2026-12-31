@@ -1,6 +1,9 @@
 # Threadloom
 A lightweight, zoomable board editor with dated cards, curved arrows, local autosave, and JSON import/export, per-board palettes, and import of Obsidian Canvas text cards and arrows. The included example is fictional. No individual case files, evidence, private links, or credentials are bundled.
 
+## Social workspace
+The default community feed offers board trails, search, feed/grid browsing, local bookmarks, a profile/library, a private thought, and a focused board reader. Create opens the original zoomable editor. Saved board identifiers and private thoughts remain on the current device; they are not public posts or account-synced data. See [interaction implementation notes](INTERACTIONS.md).
+
 ## Terms and content warnings
 A versioned browser acknowledgement is required. Submitters choose a board warning (or explicitly none). Flagged board contents are withheld until a viewer acknowledges the warning. Warnings do not make prohibited submissions acceptable.
 

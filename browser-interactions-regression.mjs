@@ -37,6 +37,7 @@ try{
    await page.goto('http://127.0.0.1:'+server.address().port);
    await page.locator('#enterSite').click();
    await page.locator('#threadloomReleaseCard button').click();
+   await page.evaluate(()=>window.ThreadloomNav.go('editor'));
    const toggle=page.locator('#toolsToggle');
    assert.equal(await toggle.getAttribute('aria-expanded'),String(width>680));
    await toggle.click();

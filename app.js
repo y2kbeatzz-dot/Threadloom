@@ -289,9 +289,19 @@ let collection=[];try{const raw=JSON.parse(localStorage.getItem('loom-library-v1
 let currentID='';try{const savedID=localStorage.getItem('loom-current-board-v1');if(collection.some(r=>r.id===savedID))currentID=savedID;}catch{}
 function keepCollection(){try{localStorage.setItem('loom-library-v1',JSON.stringify(collection));return true;}catch{return false;}}
 function openDraft(b,id=''){if(!confirm('Replace the editor draft? Saved boards won’t change until you save them again.'))return;board=valid(b);currentID=id;save();draw();section('editor');}
-$('bookmark').onclick=()=>{if(!board.title.trim()||!board.cards.length){tell('Name the board and add a card first.');return;}let r=collection.find(r=>r.id===currentID);if(r)r.board=valid(board);else{if(collection.length>=30){tell('My Boards is full. Export or remove one board first.');return;}currentID=crypto.randomUUID();collection.unshift({id:currentID,board:valid(board)});}save();tell(keepCollection()?'Saved in My Boards.':'Could not save to this browser. Export to keep a copy.');};
+$('bookmark').onclick=()=>{if(!board.title.trim()||!board.cards.length){tell('Name the board and add a card first.');return;}let r=collection.find(r=>r.id===currentID);if(r)r.board=valid(board);else{if(collection.length>=30){tell('My Boards is full. Export or remove one board first.');return;}currentID=crypto.randomUUID();collection.unshift({id:currentID,board:valid(board)});}save();const saved=keepCollection();tell(saved?'Saved in My Boards.':'Could not save to this browser. Export to keep a copy.');if(saved){window.ThreadloomSocial?.toast('Board saved in your profile');refreshSocialProfile();}};
 
-function listLocal(){renderRemovals();const box=$('collectionList');box.replaceChildren();$('collectionNote').textContent=collection.length?'':'No saved boards yet. Use Save to My Boards in the editor.';for(const r of collection){const a=el('article');a.className='entry';const b=el('button','Open');b.onclick=()=>openDraft(r.board,r.id);const remove=el('button','Remove');remove.onclick=()=>{if(!confirm('Remove this local saved board?'))return;collection=collection.filter(x=>x.id!==r.id);if(currentID===r.id)currentID='';keepCollection();listLocal();};a.append(el('h2',r.board.title),el('p',r.board.cards.length+' cards'),b,remove);box.append(a);}}
+function listLocal(){
+ renderRemovals();const box=$('collectionList');box.replaceChildren();
+ $('collectionNote').textContent=collection.length?'':'No saved boards yet. Use Save to My Boards in the editor.';
+ for(const r of collection){
+   const open=()=>openDraft(r.board,r.id);
+   const remove=()=>{if(!confirm('Remove this local saved board?'))return;collection=collection.filter(x=>x.id!==r.id);if(currentID===r.id)currentID='';keepCollection();listLocal();};
+   box.append(window.ThreadloomSocial.localBoard(r,open,remove));
+ }
+ refreshSocialProfile();
+}
+function refreshSocialProfile(){window.ThreadloomSocial?.refreshProfile(getPostingProfile(),collection.length,owned.length);}
 let activeCommentBoard='';
 const ownedKey='loom-owned-v1';
 function validRemoval(r){return r&&/^[a-f0-9-]{36}$/i.test(r.id||'')&&/^[A-Za-z0-9_-]{43}$/.test(r.key||'')&&['board','comment'].includes(r.kind)&&typeof r.label==='string'&&r.label.length<=100;}
@@ -300,17 +310,18 @@ function keepOwned(){try{localStorage.setItem(ownedKey,JSON.stringify(owned));re
 function downloadKeys(values){const a=el('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(values,null,2)],{type:'application/json'}));a.download='Threadloom private removal keys.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}
 function rememberRemoval(result,kind,label){const r={id:result.id,key:result.removeKey,kind,label:label.slice(0,100)};if(!validRemoval(r))return;owned.unshift(r);if(!keepOwned())downloadKeys([r]);}
 function renderRemovals(){
- $('ownPosts').hidden=!API;if(!API)return;
+ if(!API){$('ownPosts').hidden=true;return;}
+ $('ownPosts').hidden=$('profileActivityTab').getAttribute('aria-pressed')!=='true';
  const node=$('myPublicList');node.replaceChildren();
  $('removalNote').textContent=owned.length?'':'No public activity saved on this device.';
  for(const r of owned){const row=el('article');row.className='entry';
-  const remove=el('button','Remove my '+r.kind);remove.onclick=async()=>{if(!confirm('Remove this public '+r.kind+'?'))return;remove.disabled=true;try{await api('remove-own',{id:r.id,key:r.key});owned=owned.filter(x=>x.id!==r.id);keepOwned();renderRemovals();$('removalNote').textContent='Removed.';}catch(err){$('removalNote').textContent=err.message;remove.disabled=false;}};
+  const remove=el('button','Remove my '+r.kind);remove.onclick=async()=>{if(!confirm('Remove this public '+r.kind+'?'))return;remove.disabled=true;try{await api('remove-own',{id:r.id,key:r.key});owned=owned.filter(x=>x.id!==r.id);keepOwned();renderRemovals();refreshSocialProfile();$('removalNote').textContent='Removed.';}catch(err){$('removalNote').textContent=err.message;remove.disabled=false;}};
   row.append(el('span',r.kind),el('h2',r.label),remove);node.append(row);
  }
 }
 $('exportRemovals').onclick=()=>{if(owned.length)downloadKeys(owned);};
 $('importRemovals').onclick=()=>$('removalFile').click();
-$('removalFile').onchange=async e=>{try{const file=e.target.files[0];if(!file)return;if(file.size>200000)throw Error('Removal key file is too large.');const values=JSON.parse(await file.text());if(!Array.isArray(values)||values.length>500||!values.every(validRemoval))throw Error('That is not a Threadloom removal key file.');const set=new Set(owned.map(r=>r.id));const add=values.filter(r=>{if(set.has(r.id))return false;set.add(r.id);return true;});owned=[...owned,...add].slice(0,500);keepOwned();renderRemovals();}catch(err){$('removalNote').textContent=err.message;}finally{e.target.value='';}};
+$('removalFile').onchange=async e=>{try{const file=e.target.files[0];if(!file)return;if(file.size>200000)throw Error('Removal key file is too large.');const values=JSON.parse(await file.text());if(!Array.isArray(values)||values.length>500||!values.every(validRemoval))throw Error('That is not a Threadloom removal key file.');const set=new Set(owned.map(r=>r.id));const add=values.filter(r=>{if(set.has(r.id))return false;set.add(r.id);return true;});owned=[...owned,...add].slice(0,500);keepOwned();renderRemovals();refreshSocialProfile();}catch(err){$('removalNote').textContent=err.message;}finally{e.target.value='';}};
 function communityActor(){
   const bytes=()=>btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replaceAll('+','-').replaceAll('/','_').replaceAll('=','');
   try{const k='threadloom-community-browser-v1', existing=localStorage.getItem(k);if(/^[A-Za-z0-9_-]{43}$/.test(existing||''))return existing;const id=bytes();localStorage.setItem(k,id);return id;}catch{return bytes();}
@@ -366,34 +377,50 @@ $('repostForm').onsubmit=e=>{
   try{localStorage.setItem('loom-display-name-v1',author);}catch{}
   $('repostDialog').close();engage('repost',$('repostBoard'),author);
 };
-let repostMode=false;
-function showGalleryMode(enabled){
-  repostMode=enabled;$('boardsMode').setAttribute('aria-pressed',String(!enabled));$('repostsMode').setAttribute('aria-pressed',String(enabled));
-  $('galleryHeading').textContent=enabled?'Reposts':'Public boards';$('categoryWrap').hidden=enabled;
-  if(enabled)reposts();else gallery();
+let repostMode=false, galleryMode='boards',galleryRequest=0;
+function showGalleryMode(mode){
+ if(!['boards','reposts','saved'].includes(mode))mode='boards';
+ const changed=mode!==galleryMode;galleryMode=mode;repostMode=mode==='reposts';
+ for(const [id,value] of [['boardsMode','boards'],['repostsMode','reposts'],['savedMode','saved']])$(id).setAttribute('aria-pressed',String(value===mode));
+ $('galleryHeading').textContent=mode==='reposts'?'Reposts':mode==='saved'?'Saved boards':'Your feed';
+ $('categoryWrap').hidden=repostMode;
+ if(routePublic()&&changed)(repostMode?reposts():gallery());
+ window.ThreadloomSocial?.setActive();
 }
-$('boardsMode').onclick=()=>showGalleryMode(false);
-$('repostsMode').onclick=()=>showGalleryMode(true);
-async function reposts(){
-  const list=$('gallery');list.replaceChildren();$('pubNote').textContent='Loading reposts…';
+const routePublic=()=>window.ThreadloomNav.current()==='public';
+$('boardsMode').onclick=()=>showGalleryMode('boards');
+$('repostsMode').onclick=()=>showGalleryMode('reposts');
+$('savedMode').onclick=()=>showGalleryMode('saved');
+function publicTitle(row){return row.warning?'Board with a content warning':String(row.title||'Untitled board');}
+function galleryEntry(row,repost=false){
+ const id=repost?row.boardId:row.id,flagged=!!row.warning;
+ const warning=repost?(row.warning||shareWarning('none','')):row.warning;
+ const item={id,title:warning?'Board with a content warning':String(row.title||'Untitled board'),
+  category:row.category,author:row.author||'',warning,warningLabel:warning?(labels[warning.type]||'Unreviewed community board'):'',example:!repost&&!!row.board,repost,
+  coverTitles:!warning&&row.board?row.board.cards.map(c=>c.title):[]};
+ const load=async()=>{
   try{
-    const data=await api('reposts');if(!repostMode)return;
-    $('pubNote').textContent=data.reposts.length?'':'No reposts yet.';
-    for(const row of data.reposts){
-      const entry=el('article');entry.className='entry';
-      const open=el('button','Open original board');
-      open.onclick=()=>{
-        const get=async()=>{try{const v=await api('board/'+row.boardId,null,true);detail(v.board,row.category,row.boardId,v.author||'');}catch(e){$('pubNote').textContent=e.message;}};
-        warn(row.warning||shareWarning('none',''),get);
-      };
-      entry.append(el('span',row.category),el('h2',row.title||'Reposted board'),el('p','Reposted by '+row.author+' · unverified'),open);list.append(entry);
-    }
-  }catch(e){if(repostMode)$('pubNote').textContent=e.message;}
+   const result=!repost&&row.board?{board:row.board}:await api('board/'+id,null,!!warning);
+   if(!routePublic())return;
+   detail(result.board,row.category,item.example?'':id,result.board.author||'',result.board.profile,id);
+  }catch(err){$('pubNote').textContent=err.message;}
+ };
+ item.open=()=>warning?warn(warning,load):load();
+ return item;
+}
+async function reposts(){
+ const token=++galleryRequest;$('pubNote').textContent='Loading reposts…';$('gallery').replaceChildren();
+ try{
+  const data=await api('reposts');
+  if(!repostMode||token!==galleryRequest||!routePublic())return;
+  window.ThreadloomSocial.renderFeed(data.reposts.map(row=>galleryEntry(row,true)),'reposts');
+  $('pubNote').textContent=data.reposts.length?'':'No reposts yet.';
+ }catch(e){if(token===galleryRequest&&routePublic()){$('pubNote').textContent=e.message;window.ThreadloomSocial.renderFeed([],'reposts');}}
 }
 
-function detail(b,c,id='',author='',profile=b?.profile){const v=valid(b);displayedTheme=v.theme;window.ThreadloomFX?.clearTitle();const title=$('detailTitle');title.textContent=v.title;title.dataset.textFx=v.theme.titleFx;title.dataset.fxTitle=v.title;title.classList.toggle('fx-text-target',v.theme.titleFx!=='none');if(v.theme.titleFx!=='none')title.tabIndex=0;else title.removeAttribute('tabindex');$('detailCategory').textContent=c;$('detailAuthor').textContent=author?'Shared by '+author+' · name is not verified':'';showPostingProfile(profile);for(const player of $('detailCards').querySelectorAll('[data-board-player]'))clearMediaCard(player.parentElement);$('detailCards').replaceChildren();for(const card of v.cards){const a=el('article');a.className='entry';a.append(fxHeading('span',card.date,card.labelFx,'label'),fxHeading('h2',card.title,card.textFx),fxHeading('p',card.body,card.noteFx,'notes'));if(card.media)a.append(boardMediaButton(card,false));$('detailCards').append(a);cardDecoration(a,v.theme.cardStyle);}$('editCopy').onclick=()=>openDraft(v);activeCommentBoard=id;$('commentsPane').hidden=!id;$('reportBoard').hidden=!id;$('reportBoard').onclick=()=>showReport('board',id);$('commentForm').reset();try{$('commentAuthor').value=localStorage.getItem('loom-display-name-v1')||'';}catch{}attachCommunity(id);section('detail');window.ThreadloomInteractions?.resetReader();activeFX();if(id)loadComments(id);}
+function detail(b,c,id='',author='',profile=b?.profile,sourceKey=id){const v=valid(b);displayedTheme=v.theme;window.ThreadloomFX?.clearTitle();const title=$('detailTitle');title.textContent=v.title;title.dataset.textFx=v.theme.titleFx;title.dataset.fxTitle=v.title;title.classList.toggle('fx-text-target',v.theme.titleFx!=='none');if(v.theme.titleFx!=='none')title.tabIndex=0;else title.removeAttribute('tabindex');$('detailCategory').textContent=c;$('detailAuthor').textContent=author?'Shared by '+author+' · name is not verified':'';showPostingProfile(profile);for(const player of $('detailCards').querySelectorAll('[data-board-player]'))clearMediaCard(player.parentElement);$('detailCards').replaceChildren();for(const card of v.cards){const a=el('article');a.className='entry';a.append(fxHeading('span',card.date,card.labelFx,'label'),fxHeading('h2',card.title,card.textFx),fxHeading('p',card.body,card.noteFx,'notes'));if(card.media)a.append(boardMediaButton(card,false));$('detailCards').append(a);cardDecoration(a,v.theme.cardStyle);}$('editCopy').onclick=()=>openDraft(v);activeCommentBoard=id;$('commentsPane').hidden=!id;$('reportBoard').hidden=!id;$('reportBoard').onclick=()=>showReport('board',id);$('commentForm').reset();try{$('commentAuthor').value=localStorage.getItem('loom-display-name-v1')||'';}catch{}window.ThreadloomSocial?.setDetail({id:sourceKey,title:v.title},!!id);attachCommunity(id);section('detail');window.ThreadloomInteractions?.resetReader();activeFX();if(id)loadComments(id);}
 
-$('category').onchange=gallery;
+
 let reportTarget=null;
 function showReport(kind,id){reportTarget={kind,id};$('reportForm').reset();$('reportNote').textContent='';$('reportDialog').showModal();}
 $('cancelReport').onclick=()=>$('reportDialog').close();
@@ -467,7 +494,7 @@ $('profileForm').onsubmit=e=>{
  try{
   const name=$('profileName').value.trim();if(!nameOK(name))throw Error('Choose a display name using 3–24 letters, numbers, underscores, or hyphens.');
   const {name:_,...profile}=profileFromForm();
-  localStorage.setItem('loom-display-name-v1',name);localStorage.setItem(profileKey,JSON.stringify(profile));$('profileDialog').close();
+  localStorage.setItem('loom-display-name-v1',name);localStorage.setItem(profileKey,JSON.stringify(profile));$('profileDialog').close();refreshSocialProfile();window.ThreadloomSocial?.toast('Profile updated');
  }catch(err){$('profileNote').textContent=err.message;}
 };
 $('post').onclick=()=>{if(!board.title.trim()||!board.cards.length){tell('Give your board a title and add at least one card.');return;}$('postForm').reset();const prof=getPostingProfile();$('postAuthor').value=prof.name||'';$('postPronouns').value=prof.pronouns||'';$('postBio').value=prof.bio||'';setAvatarImage($('postAvatarPreview'),prof.avatar);$('warningType').onchange();$('postNote').textContent='';$('postDialog').showModal();};$('cancelPost').onclick=()=>$('postDialog').close();
@@ -491,19 +518,47 @@ function openSharedLink(){
  if(!window.ThreadloomTermsAccepted||!location.hash.startsWith('#share=')||location.hash===seenLink)return;
  seenLink=location.hash;
  try{const v=decodeShare(location.hash.slice(7));warn(shareWarning(v.type,v.note),()=>detail(v.board,v.category,'',v.name,v.profile));}
- catch{tell('This shared board link is invalid or no longer supported.');}
+ catch{$('pubNote').textContent='This shared board link is invalid or no longer supported.';}
 }
+let seenPublicLink='';
+async function openPublicLink(){
+ const hash=location.hash;
+ if(!window.ThreadloomTermsAccepted||!API||!hash.startsWith('#view=')||hash===seenPublicLink)return;
+ const id=hash.slice(6);seenPublicLink=hash;
+ if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)){$('pubNote').textContent='Invalid board link.';return;}
+ try{
+   const response=await fetch(API+'/api/board/'+id,{headers:{Accept:'application/json'}});
+   const initial=await response.json();
+   if(location.hash!==hash)return;
+   if(!response.ok&&response.status!==428)throw Error(initial.error||'Board unavailable.');
+   const warning=initial.warning||initial.board?.warning||shareWarning('none','');
+   warn(warning,async()=>{try{const data=await api('board/'+id,null,true);if(location.hash===hash)detail(data.board,data.board.category||'Public board',id,data.board.author||'',data.board.profile,id);}catch(e){$('pubNote').textContent=e.message;}});
+ }catch(e){$('pubNote').textContent=e.message;}
+}
+window.addEventListener('threadloom:terms-accepted',openPublicLink);
+window.addEventListener('hashchange',openPublicLink);
 window.addEventListener('threadloom:terms-accepted',openSharedLink);
 window.addEventListener('hashchange',openSharedLink);
 const examples=[{id:'example-plan',title:'Studio plan',category:'Planning',board:starter},{id:'example-story',title:'Story outline',category:'Creative',warning:{type:'sensitive',note:'Brief discussion of grief in a fictional story.'},board:{title:'Story outline',cards:[{id:'a',title:'Opening',date:'PART 1',body:'A fictional character returns home after a loss.',x:30,y:50},{id:'b',title:'Closing',date:'PART 2',body:'The character decides how to remember an old friend.',x:340,y:50}],edges:[['a','b']]}}];
-async function gallery(){const list=$('gallery');list.replaceChildren();$('pubNote').textContent='Loading public boards…';try{const rowsOnline=API?(await api('gallery')).boards:[];if(repostMode)return;const cat=$('category').value;const rows=[...rowsOnline,...examples].filter(b=>!cat||cat===b.category);$('pubNote').textContent=!API?'Examples only. Share your own board by link from the editor.':rows.length?'':'No public boards in this category yet.';for(const row of rows){let entry=el('article');entry.className='entry';const flagged=!!row.warning;const title=el('h2',flagged?'Board with a content warning':row.title),c=el('span',row.category),b=el('button','View board');const open=async()=>{try{const q=row.board?{board:row.board}:await api('board/'+row.id,null,!!flagged);detail(q.board,row.category,row.board?'':row.id,q.board.author||'');}catch(err){$('pubNote').textContent=err.message;}};b.onclick=()=>flagged?warn(row.warning,open):open();entry.append(c,title);if(flagged)entry.append(el('p',labels[row.warning.type]||'Unreviewed community board'));entry.append(b);list.append(entry);}}catch(err){$('pubNote').textContent=err.message;}}
+async function gallery(){
+ const token=++galleryRequest,mode=galleryMode;
+ $('pubNote').textContent='Loading public boards…';$('gallery').replaceChildren();
+ let rows=[],failure='';
+ try{rows=API?(await api('gallery')).boards:[];}catch(err){failure=err.message;}
+ if(!routePublic()||token!==galleryRequest||repostMode||mode!==galleryMode)return;
+ window.ThreadloomSocial.renderFeed([...rows,...examples].map(row=>galleryEntry(row)),mode);
+ $('pubNote').textContent=failure?'Community service unavailable. Showing example boards.':!API?'Examples only. Share your own board by link from the editor.':'';
+ refreshSocialProfile();
+}
+
 
 if(!API)$('pubNote').textContent='Gallery examples are available. Use Share board to send your own board directly.';
 else{$('post').textContent='Publish board';$('postHeading').textContent='Publish to the gallery';$('postDescription').textContent='Anyone can open this board after its warning. Your display name is public and not verified. Do not share private material.';$('postSubmit').textContent='Publish to gallery';}
 
 window.addEventListener('threadloom-effects-ready',()=>{activeFX();for(const n of $('nodes').children)cardDecoration(n,board.theme.cardStyle);});
-draw();window.ThreadloomNav.onChange(id=>{activeFX();if(id!=='detail'){communityBoard='';++communityRevision;$('readerHint').hidden=true;window.ThreadloomInteractions?.leaveReader();for(const player of $('detailCards').querySelectorAll('[data-board-player]'))clearMediaCard(player.parentElement);window.ThreadloomFX?.reflective(null);}if(id==='editor'){fit();refreshNoteButtons();}else if(id==='collection')listLocal();else if(id==='public')repostMode?reposts():gallery();else if(id==='detail'&&activeCommentBoard&&communityBoard!==activeCommentBoard)attachCommunity(activeCommentBoard);});
+window.ThreadloomSocial.configure({selectMode:showGalleryMode,hasAPI:()=>!!API});
+refreshSocialProfile();draw();window.ThreadloomNav.onChange(id=>{activeFX();if(id!=='detail'){communityBoard='';++communityRevision;$('readerHint').hidden=true;window.ThreadloomInteractions?.leaveReader();for(const player of $('detailCards').querySelectorAll('[data-board-player]'))clearMediaCard(player.parentElement);window.ThreadloomFX?.reflective(null);}if(id==='editor'){fit();refreshNoteButtons();}else if(id==='collection')listLocal();else if(id==='public'){refreshSocialProfile();repostMode?reposts():gallery();}else if(id==='detail'&&activeCommentBoard&&communityBoard!==activeCommentBoard)attachCommunity(activeCommentBoard);});
 
-openSharedLink();
+openSharedLink();openPublicLink();
 
 

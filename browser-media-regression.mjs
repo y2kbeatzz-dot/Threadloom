@@ -37,6 +37,7 @@ try{
  await page.getByRole('button',{name:'Updates',exact:true}).click();
  await page.locator('#threadloomReleaseCard').waitFor();
  await page.locator('#threadloomReleaseCard button').click();
+ await page.evaluate(()=>window.ThreadloomNav.go('editor'));
  async function add(title,kind,source,file){
    await page.getByRole('button',{name:'Add card',exact:true}).click();
    await page.locator('#cardTitle').fill(title);

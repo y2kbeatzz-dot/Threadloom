@@ -12,7 +12,7 @@
 .reader-head h2{margin:0;font-size:1.15rem;letter-spacing:-.025em}
 #readerMode[aria-pressed=true]{background:color-mix(in srgb,var(--active-accent) 14%,var(--dim));border-color:var(--active-accent)}
 .reader-stage{position:relative;min-width:0;isolation:isolate}
-#detail #detailCards.reader-track{display:grid;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:100%;gap:0;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0;position:relative;align-items:stretch;touch-action:pan-x pan-y pinch-zoom}
+:is(#detail,#readerFocusSheet) #detailCards.reader-track{display:grid;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:100%;gap:0;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0;position:relative;align-items:stretch;touch-action:pan-x pan-y pinch-zoom}
 .reader-track::-webkit-scrollbar{display:none}
 #detailCards.reader-track>.entry{scroll-snap-align:start;scroll-snap-stop:always;min-width:0;min-height:clamp(160px,28vw,260px);padding:clamp(1.1rem,4vw,2.3rem);background:linear-gradient(140deg,color-mix(in srgb,var(--card) 90%,var(--active-accent)),var(--dim) 76%);overflow-wrap:anywhere}
 .reader-track>.entry h2{font-size:clamp(1.4rem,4vw,2.4rem);letter-spacing:-.045em}
@@ -39,4 +39,4 @@
 #detailCards .entry{user-select:none}
 #detailCards .entry :is(h2,p,span){user-select:text}
 
-#detail #detailCards.reader-track.is-scrubbing{scroll-snap-type:none}
+:is(#detail,#readerFocusSheet) #detailCards.reader-track.is-scrubbing{scroll-snap-type:none}

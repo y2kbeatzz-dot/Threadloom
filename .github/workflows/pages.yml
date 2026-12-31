@@ -43,7 +43,7 @@ jobs:
           cp app.html _site/index.html
           node build-release-notice.mjs
           cp maintenance.html _site/404.html
-          cp app.js config.js navigation.js consent.js polish.css threadloom.svg board-effects.css threadloom-release.js threadloom-release.css threadloom-interactions.js threadloom-interactions.css _site/
+          cp app.js config.js navigation.js consent.js polish.css threadloom.svg board-effects.css threadloom-release.js threadloom-release.css threadloom-interactions.js threadloom-interactions.css social-shell.js social-shell.css _site/
           cp vendor/react-bits/effects/LICENSE.md _site/react-bits-license.md
           test -f _site/heading.css
           test -f _site/effects.css
@@ -56,6 +56,7 @@ jobs:
           npx playwright install chromium
           node browser-media-regression.mjs
           node browser-interactions-regression.mjs
+          node browser-social-regression.mjs
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
@@ -87,7 +88,10 @@ jobs:
           artifact_name: pages-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Verify the live editor and gallery status
         run: |
-          curl -fsS --max-time 15 "https://y2kbeatzz-dot.github.io/Threadloom/?build=$GITHUB_SHA" | grep -q 'id="galleryTab"'
+          curl -fsS --max-time 15 "https://y2kbeatzz-dot.github.io/Threadloom/?build=$GITHUB_SHA" -o /tmp/threadloom-live.html
+          grep -q 'id="galleryTab"' /tmp/threadloom-live.html
+          grep -q 'id="boardTrails"' /tmp/threadloom-live.html
+          grep -q 'social-shell.js' /tmp/threadloom-live.html
           curl -fsS --max-time 15 'https://threadloom-gallery.crystal999bots.workers.dev/health' | jq -e '.ok == true and .publishing == true and .portableProfiles == true and .mediaLinks == true'
           curl -fsS --max-time 15 'https://threadloom-gallery.crystal999bots.workers.dev/api/reposts' | jq -e '.reposts | type == "array"'
 
