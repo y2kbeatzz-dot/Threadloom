@@ -31,6 +31,7 @@ try{
  await page.locator('#termsForm button').first().click();
  await page.locator('#threadloomReleaseCard').waitFor();
  assert.match(await page.locator('#threadloomReleaseCard').innerText(),/Photo, music, and video cards/);
+ assert.match(await page.locator('#threadloomReleaseCard').innerText(),/Threadloom Social/);
  await page.locator('#threadloomReleaseCard button').click();
  await page.reload();
  assert.equal(await page.locator('#threadloomReleaseCard').isVisible(),false);
